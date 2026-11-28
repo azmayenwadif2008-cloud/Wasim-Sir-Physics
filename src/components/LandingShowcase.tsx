@@ -96,7 +96,7 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
             <div className="lg:col-span-6 flex flex-col justify-between py-2">
               <div>
                 <p className="text-xs sm:text-sm font-medium text-sky-300 tracking-wide mb-3">
-                  চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্মে তোমাদের স্বাগতম
+                  Wasim Sir Physics · চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্ম
                 </p>
 
                 <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.2rem] font-bold tracking-tight text-slate-50 leading-[1.14] text-balance mb-5">
