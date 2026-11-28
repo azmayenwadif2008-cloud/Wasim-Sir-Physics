@@ -31,11 +31,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import {
-  ADMIN_BOOTSTRAP_EMAIL,
-  SAMPLE_SEED_CLASSES,
-  SAMPLE_SEED_NOTICES,
-} from '../data/hsc28Curriculum';
+import { ADMIN_BOOTSTRAP_EMAIL } from '../data/hsc28Curriculum';
 import { adminAuth, adminDb, auth, db, googleProvider } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreError';
 import {
@@ -324,7 +320,6 @@ interface PortalContextValue {
   publishStudentResult: (input: StudentResultInput) => Promise<void>;
   updateStudentResult: (resultId: string, input: StudentResultInput) => Promise<void>;
   removeStudentResult: (resultId: string) => Promise<void>;
-  seedDemoContent: () => Promise<void>;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -2069,7 +2064,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       } else {
         const fallbackName = phone
           ? `Student ${phone.slice(-4)}`
-          : emailKey.split('@')[0]?.replace(/[._-]+/g, ' ') || 'HSC 28 Student';
+          : emailKey.split('@')[0]?.replace(/[._-]+/g, ' ') || 'HSC Student';
         batch.set(
           doc(adminDb, 'enrollments', emailKey),
           {
@@ -2248,58 +2243,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const seedDemoContent = async () => {
-    if (!adminUser || !isAdmin) throw new Error('Admin access required.');
-    const batch = writeBatch(adminDb);
-    const now = serverTimestamp();
-
-    for (const item of SAMPLE_SEED_CLASSES) {
-      batch.set(doc(adminDb, 'classes', item.id), {
-        id: item.id,
-        title: item.title,
-        chapterNumber: item.chapterNumber,
-        chapterName: item.chapterName,
-        lectureNumber: item.lectureNumber,
-        duration: item.duration,
-        description: item.description,
-        isFreePreview: item.isFreePreview,
-        authorUid: adminUser.uid,
-        createdAt: now,
-        updatedAt: now,
-      });
-
-      batch.set(doc(adminDb, 'classStreams', item.id), {
-        classId: item.id,
-        videoUrl: item.videoUrl,
-        noteUrl: item.noteUrl,
-        isFreePreview: item.isFreePreview,
-        authorUid: adminUser.uid,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-
-    for (const notice of SAMPLE_SEED_NOTICES) {
-      batch.set(doc(adminDb, 'notices', notice.id), {
-        id: notice.id,
-        title: notice.title,
-        body: notice.body,
-        category: notice.category,
-        audience: notice.audience,
-        pinned: notice.pinned,
-        authorUid: adminUser.uid,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-
-    try {
-      await batch.commit();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'classes/seed', adminAuth.currentUser);
-    }
-  };
-
   const value = useMemo<PortalContextValue>(
     () => ({
       user,
@@ -2369,7 +2312,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       publishStudentResult,
       updateStudentResult,
       removeStudentResult,
-      seedDemoContent,
     }),
     [
       user,

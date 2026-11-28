@@ -123,7 +123,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
   const [selectedClass, setSelectedClass] = useState<RecordedClass | null>(null);
   const [activeStream, setActiveStream] = useState<ClassStream | null>(null);
   const [loadingStream, setLoadingStream] = useState(false);
-  const [chapterFilter, setChapterFilter] = useState<number | 'all'>('all');
+  const [chapterFilter, setChapterFilter] = useState<number>(1);
   const [lectureSearch, setLectureSearch] = useState('');
   const [emptyLabChapter, setEmptyLabChapter] = useState<number>(3);
 
@@ -214,12 +214,14 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
       const found = classes.find((c) => c.id === preselectedClassId);
       if (found) {
         setSelectedClass(found);
+        setChapterFilter(found.chapterNumber);
         setPortalTab('classroom');
         return;
       }
     }
     if (!selectedClass || !classes.some((c) => c.id === selectedClass.id)) {
-      setSelectedClass(classes[0]);
+      const ch1First = classes.find((c) => c.chapterNumber === 1) ?? classes[0];
+      setSelectedClass(ch1First);
     }
   }, [classes, preselectedClassId, selectedClass]);
 
@@ -250,7 +252,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
 
   const filteredClasses = useMemo(() => {
     return classes.filter((lec) => {
-      if (chapterFilter !== 'all' && lec.chapterNumber !== chapterFilter) return false;
+      if (lec.chapterNumber !== chapterFilter) return false;
       const q = lectureSearch.trim().toLowerCase();
       if (!q) return true;
       return (
@@ -508,7 +510,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
 
                   <div>
                     <p className="text-[11px] font-medium text-pink-300 mb-1.5">
-                      চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্ম · HSC &apos;28
+                      চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্ম · HSC Physics (HSC &apos;28 দিয়ে শুরু)
                     </p>
                     <h1 className="font-display text-2xl font-bold text-slate-50 mb-1.5">
                       {studentAuthMode === 'login'
@@ -1735,13 +1737,13 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="text-xs font-medium text-pink-300">
-                  ওয়াসিম স্যার ফিজিক্স · এইচএসসি ২০২৮ ব্যাচ ক্লাসরুম
+                  ওয়াসিম স্যার ফিজিক্স · এইচএসসি ক্লাসরুম (HSC &apos;২৮ দিয়ে শুরু)
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-50 text-balance">
                   স্বাগতম, {studentDisplayName} — আজকের পদার্থবিজ্ঞান প্রস্তুতি শুরু করো
                 </h2>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
-                  <span>{myEnrollment?.college || 'HSC 2028 Science'}</span>
+                  <span>{myEnrollment?.college || 'HSC Science'}</span>
                   {myEnrollment?.batch && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -1836,20 +1838,20 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                         key={ch.number}
                         type="button"
                         onClick={() => setEmptyLabChapter(ch.number)}
-                        className={`px-3 py-2.5 text-left text-xs rounded-lg border transition-colors cursor-pointer ${
+                        className={`flex items-center px-3 py-2.5 text-left text-xs rounded-lg border transition-colors cursor-pointer ${
                           isSelected
                             ? 'bg-purple-500 border-purple-400 text-white font-semibold'
                             : 'bg-[#181C24] border-[#262B36] text-slate-200 hover:border-purple-500/50'
                         }`}
                       >
                         <span
-                          className={`font-mono tabular-nums mr-1.5 ${
+                          className={`font-mono tabular-nums mr-1.5 shrink-0 ${
                             isSelected ? 'text-pink-100 font-bold' : 'text-pink-300'
                           }`}
                         >
-                          {String(ch.number).padStart(2, '0')}
+                          অধ্যায় {ch.number}:
                         </span>
-                        <span className="truncate">{ch.titleBn}</span>
+                        <span className="truncate">{ch.titleEn}</span>
                       </button>
                     );
                   })}
@@ -1985,15 +1987,12 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
 
                     <select
                       value={chapterFilter}
-                      onChange={(e) =>
-                        setChapterFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
-                      }
+                      onChange={(e) => setChapterFilter(Number(e.target.value))}
                       className="w-full px-3 py-1.5 text-xs text-slate-100 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-purple-400"
                     >
-                      <option value="all">প্রথম পত্রের সকল অধ্যায়</option>
                       {HSC28_PHYSICS_CHAPTERS.map((ch) => (
                         <option key={ch.number} value={ch.number}>
-                          অধ্যায় {ch.number}: {ch.titleBn}
+                          অধ্যায় {ch.number}: {ch.titleEn}
                         </option>
                       ))}
                     </select>

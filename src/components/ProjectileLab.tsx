@@ -188,8 +188,8 @@ export function ProjectileLab() {
                     : 'bg-[#181C24] border-[#262B36] text-slate-300 hover:border-purple-400/60 hover:text-white'
                 }`}
               >
-                <span className={`font-mono tabular-nums ${isActive ? 'text-pink-100 font-bold' : 'text-pink-300'}`}>
-                  {chap.code}
+                <span className={`font-mono tabular-nums shrink-0 ${isActive ? 'text-pink-100 font-bold' : 'text-pink-300'}`}>
+                  অধ্যায় {chap.number}:
                 </span>
                 <span className="truncate">{chap.shortLabel}</span>
               </button>

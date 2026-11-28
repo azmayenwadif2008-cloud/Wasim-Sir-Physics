@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Award,
   CheckCircle2,
-  Database,
   Eye,
   EyeOff,
   ImagePlus,
@@ -67,7 +66,6 @@ export function AdminStudio() {
     updateStudentResult,
     removeStudentResult,
     linkAdminPassword,
-    seedDemoContent,
   } = usePortal();
 
   const [tab, setTab] = useState<'classes' | 'notices' | 'students' | 'results'>('classes');
@@ -553,18 +551,6 @@ export function AdminStudio() {
     }
   };
 
-  const handleSeedDemo = async () => {
-    setBusy(true);
-    try {
-      await seedDemoContent();
-      showToast('Sample HSC 2028 lectures and notices loaded.');
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to seed sample content.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const hasPasswordProvider = user?.providerData?.some((p) => p.providerId === 'password');
   const pendingRequests = allRequests.filter((r) => r.status === 'pending');
   const activeCount = allEnrollments.filter((e) => e.status === 'active').length;
@@ -685,15 +671,6 @@ export function AdminStudio() {
               <span>Set Admin Password</span>
             </button>
           )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleSeedDemo}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-200 bg-[#181C24] border border-[#2E3442] rounded-lg hover:border-purple-400/60 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Database className="w-3.5 h-3.5 text-purple-300" />
-            <span>Load Demo HSC &apos;28 Content</span>
-          </button>
         </div>
       </div>
 
@@ -949,7 +926,7 @@ export function AdminStudio() {
             </div>
             {classes.length === 0 ? (
               <div className="p-10 text-center text-sm text-slate-400">
-                No recorded classes published yet. Upload one on the left or click &ldquo;Load Demo HSC &apos;28 Content&rdquo;.
+                No recorded classes published yet. Upload your first lecture using the form on the left.
               </div>
             ) : (
               classes.map((lec) => (
@@ -1287,7 +1264,7 @@ export function AdminStudio() {
                         </span>
                       </div>
                       <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
-                        <span>{req.college || 'HSC 2028 Batch'}</span>
+                        <span>{req.college || 'HSC Batch'}</span>
                         {req.transactionId && (
                           <>
                             <span aria-hidden="true">·</span>

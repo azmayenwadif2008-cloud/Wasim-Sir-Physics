@@ -130,7 +130,7 @@ export function StudentProfileResults({ isAdminPreview = false }: StudentProfile
   };
 
   const displayName =
-    myEnrollment?.studentName || user?.displayName || 'HSC-28 শিক্ষার্থী';
+    myEnrollment?.studentName || user?.displayName || 'HSC শিক্ষার্থী';
   const safeAvatar = myEnrollment?.photoUrl
     ? sanitizeProfilePhotoUrl(myEnrollment.photoUrl)
     : '';
@@ -188,7 +188,7 @@ export function StudentProfileResults({ isAdminPreview = false }: StudentProfile
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-1">
                 <span className="font-mono font-semibold text-purple-300">
-                  {myEnrollment?.rollNumber || 'HSC-28'}
+                  {myEnrollment?.rollNumber || 'HSC'}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 text-green-400 font-medium">
@@ -202,7 +202,7 @@ export function StudentProfileResults({ isAdminPreview = false }: StudentProfile
               <p className="text-xs text-slate-400 mt-0.5 truncate">
                 {myEnrollment?.sectionTime
                   ? `ব্যাচ ও সময়: ${myEnrollment.sectionTime}`
-                  : 'এইচএসসি ২০২৮ · পদার্থবিজ্ঞান ১ম পত্র'}
+                  : 'এইচএসসি পদার্থবিজ্ঞান · ১ম পত্র'}
               </p>
             </div>
           </div>
@@ -508,7 +508,7 @@ export function StudentProfileResults({ isAdminPreview = false }: StudentProfile
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="text-purple-300 font-medium">
-                              {chapterMeta.titleBn}
+                              অধ্যায় {chapterMeta.number}: {chapterMeta.titleEn}
                             </span>
                           </>
                         )}

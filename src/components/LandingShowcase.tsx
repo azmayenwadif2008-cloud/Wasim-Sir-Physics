@@ -104,11 +104,11 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
                 </h1>
 
                 <p className="text-sm font-medium text-pink-300 mb-4">
-                  এইচএসসি ২০২৮ · একাদশ শ্রেণি · পদার্থবিজ্ঞান প্রথম পত্র
+                  এইচএসসি পদার্থবিজ্ঞান · সকল ব্যাচ (HSC &apos;২৮ দিয়ে যাত্রা শুরু)
                 </p>
 
                 <p className="text-base text-slate-300 leading-relaxed max-w-xl mb-8">
-                  মুখস্থবিদ্যার বাইরে এসে প্রতিটি সমীকরণ অনুভব করো মূল তত্ত্ব থেকে। ওয়াসিম স্যারের এইচএসসি &apos;২৮ ব্যাচের সকল অধ্যায়ের রেকর্ডেড ক্লাস, হ্যান্ড-রিটেন বোর্ড নোট এবং ব্যাচ নোটিশ এখন এক ক্লাসরুমে।
+                  মুখস্থবিদ্যার বাইরে এসে প্রতিটি সমীকরণ অনুভব করো মূল তত্ত্ব থেকে। সকল এইচএসসি শিক্ষার্থীর (বর্তমানে ওয়াসিম স্যারের এইচএসসি &apos;২৮ ব্যাচ দিয়ে যাত্রা শুরু) জন্য অধ্যায়ভিত্তিক রেকর্ডেড ক্লাস, হ্যান্ড-রিটেন বোর্ড নোট এবং ব্যাচ নোটিশ এখন এক ক্লাসরুমে।
                 </p>
 
                 <div className="flex flex-wrap items-center gap-4">
@@ -277,10 +277,10 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
                   কোর্স ইন্সট্রাক্টর · AimX প্ল্যাটফর্ম (Wasim Sir Physics) · মতি টাওয়ার (৫ম তলা), চকবাজার
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-100 mb-3 sm:mb-4 text-balance">
-                  ওয়াসিম সারফারাজের এইচএসসি &apos;২৮ ফিজিক্স ব্যাচ
+                  ওয়াসিম সারফারাজের এইচএসসি ফিজিক্স প্ল্যাটফর্ম (HSC &apos;২৮ দিয়ে শুরু)
                 </h2>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed mb-5 sm:mb-6">
-                  AimX প্ল্যাটফর্মে <span className="text-sky-300 font-medium">Wasim Sir Physics</span> ও <span className="text-green-300 font-medium">Abdullah Sir Biology</span> এক জায়গায়। বাংলা ভার্সনের শিক্ষার্থীদের জন্য পদার্থবিজ্ঞানের প্রতিটি কঠিন টপিক সহজ বাংলায়, বাস্তব উদাহরণ ও চিত্রসহ ধাপে ধাপে বোঝানো হয়েছে—যাতে একাদশ শ্রেণির শুরু থেকেই বোর্ড ও অ্যাডমিশন প্রস্তুতি শক্তিশালী হয়। ওয়াসিম স্যার: +880 1883-600827 · হেল্পলাইন: +880 1600-653568 (দুটি নাম্বারেই কল ও WhatsApp)।
+                  AimX প্ল্যাটফর্মে <span className="text-sky-300 font-medium">Wasim Sir Physics</span> ও <span className="text-green-300 font-medium">Abdullah Sir Biology</span> এক জায়গায়। বাংলা ভার্সনের সকল HSC শিক্ষার্থীর (আপাতত HSC &apos;২৮ ব্যাচ দিয়ে যাত্রা শুরু) জন্য পদার্থবিজ্ঞানের প্রতিটি কঠিন টপিক সহজ বাংলায়, বাস্তব উদাহরণ ও চিত্রসহ ধাপে ধাপে বোঝানো হয়েছে—যাতে কলেজের শুরু থেকেই বোর্ড ও অ্যাডমিশন প্রস্তুতি শক্তিশালী হয়। ওয়াসিম স্যার: +880 1883-600827 · হেল্পলাইন: +880 1600-653568 (দুটি নাম্বারেই কল ও WhatsApp)।
                 </p>
               </div>
 
@@ -440,7 +440,7 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <p className="text-xs font-medium text-purple-300 tracking-wide mb-2">
-                এইচএসসি ২০২৮ · একাদশ শ্রেণি পাঠ্যক্রম
+                এইচএসসি পদার্থবিজ্ঞান · ১ম পত্র পাঠ্যক্রম
               </p>
               <h2 className="font-display text-3xl font-bold tracking-tight text-slate-100 text-balance">
                 পদার্থবিজ্ঞান প্রথম পত্রের ১০টি অধ্যায়
@@ -485,7 +485,7 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
               </div>
               <div className="p-6">
                 <p className="text-xs font-medium text-sky-300 mb-2">
-                  পড়ানোর পদ্ধতি · একাদশ শ্রেণি
+                  পড়ানোর পদ্ধতি · সকল এইচএসসি ব্যাচ
                 </p>
                 <h3 className="font-display text-xl font-bold text-slate-100 mb-3">
                   বেসিক কনসেপ্ট থেকে সৃজনশীল দক্ষতা

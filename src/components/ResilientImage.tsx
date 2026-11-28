@@ -12,7 +12,7 @@ export function ResilientImage({
   src,
   alt,
   className = '',
-  fallbackLabel = 'Wasim Sir Physics · HSC 28',
+  fallbackLabel = 'Wasim Sir Physics · HSC',
 }: ResilientImageProps) {
   const [failed, setFailed] = useState(false);
 
