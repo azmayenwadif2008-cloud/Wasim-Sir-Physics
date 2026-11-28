@@ -311,6 +311,10 @@ interface PortalContextValue {
     status: 'active' | 'suspended';
     targetGmail?: string;
   }) => Promise<void>;
+  setEnrollmentStatus: (
+    enrollment: Enrollment,
+    nextStatus: 'active' | 'suspended',
+  ) => Promise<void>;
   bulkAddEnrollments: (identifiers: string[]) => Promise<number>;
   removeEnrollment: (emailKey: string) => Promise<void>;
   resolveEnrollmentRequest: (
@@ -1765,11 +1769,25 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       targetGmailKey = cleanTarget;
     }
 
-    const primaryKey = targetGmailKey || sourceEmailKey;
+    let primaryKey = targetGmailKey || sourceEmailKey;
     const finalPhone = (input.phone ?? sourcePhone ?? '').trim().slice(0, 24);
+    const normalizedFinalPhone = normalizeBdPhone(finalPhone) ?? '';
 
     const path = `enrollments/${primaryKey}`;
     try {
+      // If editing/adding by mobile number without an explicit targetGmail, reuse existing real-Gmail enrollment for that phone
+      if (!targetGmailKey && isStudentPhoneEmail(primaryKey) && normalizedFinalPhone) {
+        const phoneMatchedSnap = await getDocs(
+          query(collection(adminDb, 'enrollments'), where('phone', '==', normalizedFinalPhone)),
+        );
+        const existingRealGmailDoc = phoneMatchedSnap.docs.find(
+          (d) => !isStudentPhoneEmail(d.id),
+        );
+        if (existingRealGmailDoc) {
+          primaryKey = existingRealGmailDoc.id.toLowerCase();
+        }
+      }
+
       const existingSnap = await getDoc(doc(adminDb, 'enrollments', primaryKey));
       const sourceSnap =
         primaryKey !== sourceEmailKey
@@ -1813,40 +1831,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
       await setDoc(doc(adminDb, 'enrollments', primaryKey), baseEnrollmentData, { merge: true });
 
-      // If a mobile number is known, also keep phone-based enrollment record synchronized
-      // so the student can seamlessly log in with either Mobile or Gmail!
-      if (finalPhone) {
-        const phoneAuthEmailKey = phoneToAuthEmail(finalPhone);
-        if (phoneAuthEmailKey !== primaryKey) {
-          const phoneSnap = await getDoc(doc(adminDb, 'enrollments', phoneAuthEmailKey));
-          const phoneData: Record<string, unknown> = {
-            ...baseEnrollmentData,
-            email: phoneAuthEmailKey,
-            phone: finalPhone,
-            updatedAt: serverTimestamp(),
-          };
-          if (phoneSnap.exists()) {
-            const prevPhone = phoneSnap.data() as Enrollment;
-            if (prevPhone.createdAt) {
-              phoneData.createdAt = prevPhone.createdAt;
-            }
-            if (prevPhone.addedByUid) {
-              phoneData.addedByUid = prevPhone.addedByUid;
-            }
-          }
-          await setDoc(
-            doc(adminDb, 'enrollments', phoneAuthEmailKey),
-            phoneData,
-            { merge: true },
-          );
-        }
-      }
-
       // If enrollment was moved from a legacy or old email, clean up old doc
-      if (
-        primaryKey !== sourceEmailKey &&
-        sourceSnap.exists()
-      ) {
+      if (primaryKey !== sourceEmailKey && sourceSnap.exists()) {
         try {
           await deleteDoc(doc(adminDb, 'enrollments', sourceEmailKey));
         } catch {
@@ -1854,10 +1840,30 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Also ensure any separate phone-based enrollment record is deleted when primaryKey is a real Gmail
-      if (finalPhone && !isStudentPhoneEmail(primaryKey)) {
-        const phoneAuthEmailKey = phoneToAuthEmail(finalPhone);
+      // Ensure no duplicate phone-only enrollment record exists when primaryKey is a real Gmail
+      if (normalizedFinalPhone && !isStudentPhoneEmail(primaryKey)) {
+        const phoneAuthEmailKey = phoneToAuthEmail(normalizedFinalPhone);
         if (phoneAuthEmailKey !== primaryKey && isStudentPhoneEmail(phoneAuthEmailKey)) {
+          try {
+            const strayResultsSnap = await getDocs(
+              query(
+                collection(adminDb, 'studentResults'),
+                where('studentEmail', '==', phoneAuthEmailKey),
+              ),
+            );
+            if (!strayResultsSnap.empty) {
+              const resBatch = writeBatch(adminDb);
+              strayResultsSnap.docs.forEach((d) => {
+                resBatch.update(d.ref, {
+                  studentEmail: primaryKey,
+                  updatedAt: serverTimestamp(),
+                });
+              });
+              await resBatch.commit();
+            }
+          } catch {
+            // Non-fatal result sync
+          }
           try {
             await deleteDoc(doc(adminDb, 'enrollments', phoneAuthEmailKey));
           } catch {
@@ -1894,39 +1900,193 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const setEnrollmentStatus = async (
+    enrollment: Enrollment,
+    nextStatus: 'active' | 'suspended',
+  ) => {
+    if (!adminUser || !isAdmin) throw new Error('Admin access required.');
+    const sourceKey = enrollment.email.trim().toLowerCase();
+    const cleanPhone =
+      normalizeBdPhone(enrollment.phone ?? '') ??
+      (isStudentPhoneEmail(sourceKey) ? extractPhoneFromAuthEmail(sourceKey) : null);
+
+    let canonicalKey = sourceKey;
+    const duplicateKeysToDelete = new Set<string>();
+    const otherRealGmailKeysToSync = new Set<string>();
+
+    try {
+      if (cleanPhone) {
+        const phoneDocsSnap = await getDocs(
+          query(collection(adminDb, 'enrollments'), where('phone', '==', cleanPhone)),
+        );
+        const matchingDocs = phoneDocsSnap.docs.map((d) => ({
+          key: d.id.toLowerCase(),
+          data: d.data() as Enrollment,
+        }));
+
+        const phoneOnlyKey = phoneToAuthEmail(cleanPhone);
+        const existingRealGmail = matchingDocs.find((d) => !isStudentPhoneEmail(d.key));
+
+        if (isStudentPhoneEmail(sourceKey) && existingRealGmail) {
+          canonicalKey = existingRealGmail.key;
+          duplicateKeysToDelete.add(sourceKey);
+        } else if (!isStudentPhoneEmail(sourceKey)) {
+          duplicateKeysToDelete.add(phoneOnlyKey);
+        }
+
+        for (const item of matchingDocs) {
+          if (item.key === canonicalKey) continue;
+          if (isStudentPhoneEmail(item.key) && !isStudentPhoneEmail(canonicalKey)) {
+            duplicateKeysToDelete.add(item.key);
+          } else if (!isStudentPhoneEmail(item.key)) {
+            otherRealGmailKeysToSync.add(item.key);
+          }
+        }
+      }
+
+      const canonicalRef = doc(adminDb, 'enrollments', canonicalKey);
+      const canonicalSnap = await getDoc(canonicalRef);
+      if (canonicalSnap.exists()) {
+        await updateDoc(canonicalRef, {
+          status: nextStatus,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(canonicalRef, {
+          email: canonicalKey,
+          studentName: enrollment.studentName,
+          batch: 'HSC-28',
+          rollNumber: enrollment.rollNumber ?? '',
+          college: enrollment.college ?? '',
+          phone: cleanPhone ?? enrollment.phone ?? '',
+          guardianPhone: enrollment.guardianPhone ?? '',
+          sectionTime: enrollment.sectionTime ?? '',
+          sscGpa: enrollment.sscGpa ?? '',
+          address: enrollment.address ?? '',
+          photoUrl: enrollment.photoUrl ?? '',
+          status: nextStatus,
+          addedByUid:
+            enrollment.addedByUid && /^[a-zA-Z0-9_\-]+$/.test(enrollment.addedByUid)
+              ? enrollment.addedByUid
+              : adminUser.uid,
+          createdAt: enrollment.createdAt ?? serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      for (const extraKey of otherRealGmailKeysToSync) {
+        try {
+          await updateDoc(doc(adminDb, 'enrollments', extraKey), {
+            status: nextStatus,
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // Non-fatal sync
+        }
+      }
+
+      for (const dupKey of duplicateKeysToDelete) {
+        if (!dupKey || dupKey === canonicalKey) continue;
+        try {
+          const dupSnap = await getDoc(doc(adminDb, 'enrollments', dupKey));
+          if (!dupSnap.exists()) continue;
+
+          try {
+            const dupResultsSnap = await getDocs(
+              query(collection(adminDb, 'studentResults'), where('studentEmail', '==', dupKey)),
+            );
+            if (!dupResultsSnap.empty) {
+              const resBatch = writeBatch(adminDb);
+              dupResultsSnap.docs.forEach((d) => {
+                resBatch.update(d.ref, {
+                  studentEmail: canonicalKey,
+                  updatedAt: serverTimestamp(),
+                });
+              });
+              await resBatch.commit();
+            }
+          } catch {
+            // Non-fatal result migration
+          }
+
+          await deleteDoc(doc(adminDb, 'enrollments', dupKey));
+        } catch {
+          // Non-fatal duplicate cleanup
+        }
+      }
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.UPDATE,
+        `enrollments/${canonicalKey}`,
+        adminAuth.currentUser,
+      );
+    }
+  };
+
   const bulkAddEnrollments = async (identifiers: string[]): Promise<number> => {
     if (!adminUser || !isAdmin) throw new Error('Admin access required.');
     const mapped = new Map<string, { emailKey: string; phone: string }>();
+    const phoneToRealGmail = new Map<string, Enrollment>();
+    for (const en of allEnrollments) {
+      const p = normalizeBdPhone(en.phone ?? '');
+      if (p && !isStudentPhoneEmail(en.email)) {
+        phoneToRealGmail.set(p, en);
+      }
+    }
 
     for (const raw of identifiers) {
       const res = resolveIdentifierToEmailAndPhone(raw);
-      if (res) mapped.set(res.emailKey, res);
+      if (!res) continue;
+      const existingReal =
+        res.phone && isStudentPhoneEmail(res.emailKey) ? phoneToRealGmail.get(res.phone) : undefined;
+      if (existingReal) {
+        mapped.set(existingReal.email.toLowerCase(), {
+          emailKey: existingReal.email.toLowerCase(),
+          phone: res.phone,
+        });
+      } else {
+        mapped.set(res.emailKey, res);
+      }
     }
     if (mapped.size === 0) return 0;
+
+    const existingByKey = new Map<string, Enrollment>();
+    for (const en of allEnrollments) {
+      existingByKey.set(en.email.toLowerCase(), en);
+    }
 
     const batch = writeBatch(adminDb);
     const now = serverTimestamp();
 
     for (const { emailKey, phone } of mapped.values()) {
-      const fallbackName = phone
-        ? `Student ${phone.slice(-4)}`
-        : emailKey.split('@')[0]?.replace(/[._-]+/g, ' ') || 'HSC 28 Student';
-      batch.set(
-        doc(adminDb, 'enrollments', emailKey),
-        {
-          email: emailKey,
-          studentName: fallbackName.slice(0, 100),
-          batch: 'HSC-28',
-          rollNumber: '',
-          college: '',
-          phone,
+      const existing = existingByKey.get(emailKey);
+      if (existing) {
+        batch.update(doc(adminDb, 'enrollments', emailKey), {
           status: 'active',
-          addedByUid: adminUser.uid,
-          createdAt: now,
           updatedAt: now,
-        },
-        { merge: false },
-      );
+        });
+      } else {
+        const fallbackName = phone
+          ? `Student ${phone.slice(-4)}`
+          : emailKey.split('@')[0]?.replace(/[._-]+/g, ' ') || 'HSC 28 Student';
+        batch.set(
+          doc(adminDb, 'enrollments', emailKey),
+          {
+            email: emailKey,
+            studentName: fallbackName.slice(0, 100),
+            batch: 'HSC-28',
+            rollNumber: '',
+            college: '',
+            phone,
+            status: 'active',
+            addedByUid: adminUser.uid,
+            createdAt: now,
+            updatedAt: now,
+          },
+          { merge: true },
+        );
+      }
     }
 
     try {
@@ -2202,6 +2362,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       updateNotice,
       removeNotice,
       addOrUpdateEnrollment,
+      setEnrollmentStatus,
       bulkAddEnrollments,
       removeEnrollment,
       resolveEnrollmentRequest,

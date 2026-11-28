@@ -1324,6 +1324,11 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                     {myEnrollment?.rollNumber ? ` · রোল ${myEnrollment.rollNumber}` : ''}
                   </span>
                 </span>
+              ) : myEnrollment?.status === 'suspended' ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-[#E2E8F0]">
+                  <Lock className="w-3.5 h-3.5 text-[#CBD5E1]" />
+                  <span>অ্যাকাউন্ট স্থগিত (Suspended)</span>
+                </span>
               ) : (
                 <span className="inline-flex items-center gap-1 font-semibold text-pink-300">
                   <Lock className="w-3.5 h-3.5" />
@@ -1338,7 +1343,9 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                   ? 'ব্যাচ নোটিশ ও পরীক্ষার আপডেট'
                   : hasVaultAccess
                     ? `স্বাগতম, ${studentDisplayName}`
-                    : 'ওয়াসিম স্যারের অনুমোদনের অপেক্ষায়'}
+                    : myEnrollment?.status === 'suspended'
+                      ? 'তোমার ব্যাচ অ্যাক্সেস স্থগিত করা হয়েছে'
+                      : 'ওয়াসিম স্যারের অনুমোদনের অপেক্ষায়'}
             </h1>
           </div>
 
@@ -1400,32 +1407,48 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
         )}
       </div>
 
-      {/* State B: Signed in Student, NOT Yet Approved */}
+      {/* State B: Signed in Student, NOT Yet Approved or Suspended */}
       {!hasVaultAccess && (
         <div className="space-y-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-6 bg-[#181C24] border border-[#262B36] rounded-xl p-6 sm:p-8 space-y-5">
-              <div className="flex items-center gap-2.5 text-pink-300">
-                <Clock className="w-5 h-5 shrink-0" />
-                <h2 className="font-display text-xl font-bold text-slate-50">
-                  {myRequest
-                    ? 'রেজিস্ট্রেশন সম্পন্ন · অনুমোদনের অপেক্ষায়'
-                    : '১ম ধাপ সম্পন্ন · এবার অ্যাপ্রুভাল রিকোয়েস্ট পাঠাও'}
-                </h2>
-              </div>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                {myRequest ? (
-                  <>
-                    তোমার একাউন্ট (<span className="font-mono text-sky-300">{displayAccountHandle}</span>) তৈরি হয়েছে। ওয়াসিম স্যার তাঁর Admin Panel থেকে অ্যাপ্রুভ করলেই তুমি সকল রেকর্ডেড ক্লাস ও নোটিশ দেখতে পারবে।
-                  </>
-                ) : (
-                  <>
-                    তুমি <span className="font-mono text-sky-300">{displayAccountHandle}</span> দিয়ে সফলভাবে সাইন-ইন করেছ। ডানদিকের ফর্মে তোমার পুরো নাম ও মোবাইল নাম্বার দিয়ে সাবমিট করলেই ওয়াসিম স্যারের Admin Panel-এ তোমার রিকোয়েস্ট চলে যাবে।
-                  </>
-                )}
-              </p>
+            <div className={`${myEnrollment?.status === 'suspended' ? 'lg:col-span-12 max-w-2xl' : 'lg:col-span-6'} bg-[#181C24] border border-[#262B36] rounded-xl p-6 sm:p-8 space-y-5`}>
+              {myEnrollment?.status === 'suspended' ? (
+                <>
+                  <div className="flex items-center gap-2.5 text-[#CBD5E1]">
+                    <Lock className="w-5 h-5 shrink-0" />
+                    <h2 className="font-display text-xl font-bold text-slate-50">
+                      অ্যাকাউন্ট সাময়িকভাবে স্থগিত (Suspended)
+                    </h2>
+                  </div>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    তোমার (<span className="font-mono text-sky-300">{displayAccountHandle}</span>) ব্যাচ অ্যাক্সেস ওয়াসিম স্যারের Admin Panel থেকে সাময়িকভাবে স্থগিত করা হয়েছে। পুনরায় অ্যাক্সেস চালু করতে অনুগ্রহ করে ওয়াসিম স্যার বা হেল্পলাইনে যোগাযোগ করো।
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2.5 text-pink-300">
+                    <Clock className="w-5 h-5 shrink-0" />
+                    <h2 className="font-display text-xl font-bold text-slate-50">
+                      {myRequest
+                        ? 'রেজিস্ট্রেশন সম্পন্ন · অনুমোদনের অপেক্ষায়'
+                        : '১ম ধাপ সম্পন্ন · এবার অ্যাপ্রুভাল রিকোয়েস্ট পাঠাও'}
+                    </h2>
+                  </div>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    {myRequest ? (
+                      <>
+                        তোমার একাউন্ট (<span className="font-mono text-sky-300">{displayAccountHandle}</span>) তৈরি হয়েছে। ওয়াসিম স্যার তাঁর Admin Panel থেকে অ্যাপ্রুভ করলেই তুমি সকল রেকর্ডেড ক্লাস ও নোটিশ দেখতে পারবে।
+                      </>
+                    ) : (
+                      <>
+                        তুমি <span className="font-mono text-sky-300">{displayAccountHandle}</span> দিয়ে সফলভাবে সাইন-ইন করেছ। ডানদিকের ফর্মে তোমার পুরো নাম ও মোবাইল নাম্বার দিয়ে সাবমিট করলেই ওয়াসিম স্যারের Admin Panel-এ তোমার রিকোয়েস্ট চলে যাবে।
+                      </>
+                    )}
+                  </p>
+                </>
+              )}
 
-              {myRequest && (
+              {myEnrollment?.status !== 'suspended' && myRequest && (
                 <div className="p-4 rounded-lg border border-[#262B36] bg-[#0C0E13] space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
                     {myRequest.status === 'pending' && (
@@ -1514,7 +1537,8 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
               </div>
             </div>
 
-            {/* Batch Verification & Approval Request Form */}
+            {/* Batch Verification & Approval Request Form (hidden when suspended) */}
+            {myEnrollment?.status !== 'suspended' && (
             <form
               onSubmit={handleReferenceSubmit}
               className="lg:col-span-6 bg-[#181C24] border border-[#262B36] rounded-xl p-6 sm:p-8 space-y-4"
@@ -1637,6 +1661,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                 </span>
               </button>
             </form>
+            )}
           </div>
 
           {classes.length > 0 && (

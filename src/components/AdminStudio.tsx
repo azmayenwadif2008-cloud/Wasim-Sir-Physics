@@ -59,6 +59,7 @@ export function AdminStudio() {
     updateNotice,
     removeNotice,
     addOrUpdateEnrollment,
+    setEnrollmentStatus,
     bulkAddEnrollments,
     removeEnrollment,
     resolveEnrollmentRequest,
@@ -382,6 +383,24 @@ export function AdminStudio() {
       showToast(`${editStudentName} profile updated with Gmail.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to update student profile.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleStudentStatus = async (en: Enrollment) => {
+    const nextStatus: 'active' | 'suspended' = en.status === 'active' ? 'suspended' : 'active';
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await setEnrollmentStatus(en, nextStatus);
+      showToast(
+        nextStatus === 'suspended'
+          ? `${en.studentName} suspended.`
+          : `${en.studentName} activated.`,
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update student status.');
     } finally {
       setBusy(false);
     }
@@ -1578,17 +1597,9 @@ export function AdminStudio() {
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                void addOrUpdateEnrollment({
-                                  identifier: en.phone || en.email,
-                                  studentName: en.studentName,
-                                  rollNumber: en.rollNumber,
-                                  college: en.college,
-                                  phone: en.phone,
-                                  status: en.status === 'active' ? 'suspended' : 'active',
-                                })
-                              }
-                              className="px-2.5 py-1.5 text-xs font-medium border border-[#2E3442] rounded-lg hover:border-purple-400/60 text-slate-200 bg-[#0C0E13] transition-colors cursor-pointer whitespace-nowrap"
+                              disabled={busy}
+                              onClick={() => void handleToggleStudentStatus(en)}
+                              className="px-2.5 py-1.5 text-xs font-medium border border-[#2E3442] rounded-lg hover:border-purple-400/60 text-slate-200 bg-[#0C0E13] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                             >
                               {en.status === 'active' ? 'Suspend' : 'Activate'}
                             </button>
