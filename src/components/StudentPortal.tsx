@@ -521,7 +521,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                     </h1>
                     <p className="text-xs text-slate-300 leading-relaxed">
                       {studentAuthMode === 'login'
-                        ? 'অফিসে ভর্তির মোবাইল নাম্বার অথবা তোমার রেজিস্টার করা Gmail — যেকোনো একটি এবং পাসওয়ার্ড দিয়ে প্রবেশ করো।'
+                        ? 'অফিসে ভর্তির (প্রি-রেজিস্টার্ড) মোবাইল নাম্বার অথবা তোমার রেজিস্টার করা Gmail দিয়ে প্রবেশ করো। প্রি-রেজিস্টার্ড নাম্বার হলে প্রথমবার যেকোনো নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) দিয়ে লগইন করলেই সেটি পাসওয়ার্ড হিসেবে সেট হয়ে যাবে।'
                         : studentAuthMode === 'register'
                           ? 'প্রথমবার রেজিস্ট্রেশনে অফিসে ভর্তির সময় ব্যবহৃত মোবাইল নাম্বার এবং তোমার আসল Gmail দুটিই লাগবে। পাসওয়ার্ড ভুলে গেলে রিসেট করার জন্য আসল Gmail প্রয়োজন।'
                           : 'তোমার রেজিস্টার করা আসল Gmail দাও। Gmail ইনবক্সে নিরাপদ ওয়ান-টাইম পাসওয়ার্ড রিসেট লিংক পাঠানো হবে।'}
@@ -530,7 +530,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
 
                   {studentAuthMode === 'login' && !activeError && (
                     <div className="p-3.5 rounded-lg bg-purple-950/40 border border-purple-700/60 text-[11px] text-purple-200 leading-relaxed">
-                      পাসওয়ার্ড ভুলে গেলে রিসেট করার সুবিধার জন্য সবার একাউন্টে আসল <strong className="text-white">Gmail</strong> থাকা জরুরি। আগে শুধু মোবাইল নাম্বার দিয়ে খোলা থাকলে এখন লগইন করেই তোমার Gmail যুক্ত করে নাও।
+                      প্রি-রেজিস্টার্ড শিক্ষার্থীরা প্রথমবার মোবাইল নাম্বার + পছন্দের পাসওয়ার্ড দিয়ে লগইন করেই পরের ধাপে পাসওয়ার্ড রিসেটের জন্য আসল <strong className="text-white">Gmail</strong> যুক্ত করতে পারবে।
                     </div>
                   )}
 

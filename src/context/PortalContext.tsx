@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import {
   confirmPasswordReset,
   createUserWithEmailAndPassword,
+  deleteUser,
   EmailAuthProvider,
   linkWithCredential,
   onAuthStateChanged,
@@ -534,9 +535,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       const pendingProfile = readPendingStudentProfile(current.uid);
       if (pendingProfile) {
         try {
-          const reqRef = doc(db, 'enrollmentRequests', current.uid);
-          const existingReq = await getDoc(reqRef);
-          if (!existingReq.exists()) {
+          const [reqSnap, existingEnrollSnap] = await Promise.all([
+            getDoc(doc(db, 'enrollmentRequests', current.uid)),
+            currentEmail ? getDoc(doc(db, 'enrollments', currentEmail)) : Promise.resolve(null),
+          ]);
+          if (!reqSnap.exists() && !existingEnrollSnap?.exists()) {
             const payload: Record<string, unknown> = {
               uid: current.uid,
               email: currentEmail || pendingProfile.email,
@@ -550,7 +553,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             if (pendingProfile.college?.trim()) {
               payload.college = pendingProfile.college.trim().slice(0, 120);
             }
-            await setDoc(reqRef, payload);
+            await setDoc(doc(db, 'enrollmentRequests', current.uid), payload);
           }
           clearPendingStudentProfile();
         } catch {
@@ -1119,6 +1122,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     let targetEmail = '';
     let loginPhone: string | null = null;
 
+    let hasPhoneAlias = false;
     if (trimmed.includes('@')) {
       const lowered = trimmed.toLowerCase();
       if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(lowered)) {
@@ -1137,6 +1141,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         const aliasId = await derivePhoneAliasId(normalizedPhone);
         const aliasSnap = await getDoc(doc(db, 'phoneLoginAliases', aliasId));
         if (aliasSnap.exists()) {
+          hasPhoneAlias = true;
           const aliasData = aliasSnap.data() as { ciphertext?: unknown; iv?: unknown };
           if (typeof aliasData.ciphertext === 'string' && typeof aliasData.iv === 'string') {
             const decrypted = await decryptEmailFromPhoneAlias(
@@ -1199,6 +1204,100 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch (error) {
+      const errorCode =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code: unknown }).code)
+          : '';
+      const isFirstTimePreRegCandidate =
+        Boolean(loginPhone) &&
+        !hasPhoneAlias &&
+        isStudentPhoneEmail(targetEmail) &&
+        (errorCode === 'auth/user-not-found' ||
+          errorCode === 'auth/invalid-credential' ||
+          errorCode === 'auth/invalid-login-credentials');
+
+      if (isFirstTimePreRegCandidate) {
+        if (password.length < 6) {
+          setAuthError('প্রথমবার লগইন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+          throw new Error('Weak password');
+        }
+        try {
+          const createdCred = await createUserWithEmailAndPassword(auth, targetEmail, password);
+          try {
+            const enrollSnap = await getDoc(doc(db, 'enrollments', targetEmail));
+            if (!enrollSnap.exists()) {
+              try {
+                await deleteUser(createdCred.user);
+              } catch {
+                await signOut(auth);
+              }
+              setAuthError(
+                'এই মোবাইল নাম্বারটি এখনো প্রি-রেজিস্টার্ড নয়। প্রথমবার হলে "নতুন রেজিস্ট্রেশন" ট্যাব থেকে রেজিস্ট্রেশন করো।',
+              );
+              throw new Error('Phone not pre-registered');
+            }
+            const enrollData = enrollSnap.data() as Enrollment;
+            if (enrollData.status === 'suspended') {
+              try {
+                await deleteUser(createdCred.user);
+              } catch {
+                await signOut(auth);
+              }
+              setAuthError(
+                'তোমার ব্যাচ অ্যাক্সেস সাময়িকভাবে স্থগিত (Suspended) করা হয়েছে। স্যারের সাথে যোগাযোগ করো।',
+              );
+              throw new Error('Pre-registered account suspended');
+            }
+
+            writeStudentLoginTimestamp(createdCred.user.uid, Date.now());
+            if (enrollData.studentName) {
+              try {
+                await updateProfile(createdCred.user, {
+                  displayName: enrollData.studentName.trim().slice(0, 100),
+                });
+              } catch {
+                // Non-fatal display name update
+              }
+            }
+            return;
+          } catch (verifyErr) {
+            const verifyMsg = verifyErr instanceof Error ? verifyErr.message : '';
+            if (
+              verifyMsg === 'Phone not pre-registered' ||
+              verifyMsg === 'Pre-registered account suspended'
+            ) {
+              throw verifyErr;
+            }
+            try {
+              await deleteUser(createdCred.user);
+            } catch {
+              await signOut(auth);
+            }
+            throw verifyErr;
+          }
+        } catch (createErr) {
+          const createCode =
+            typeof createErr === 'object' && createErr !== null && 'code' in createErr
+              ? String((createErr as { code: unknown }).code)
+              : '';
+          if (createCode === 'auth/email-already-in-use') {
+            setAuthError('মোবাইল নাম্বার অথবা পাসওয়ার্ড সঠিক নয়।');
+            throw createErr;
+          }
+          const createMsg = createErr instanceof Error ? createErr.message : '';
+          if (
+            createMsg === 'Phone not pre-registered' ||
+            createMsg === 'Pre-registered account suspended'
+          ) {
+            throw createErr;
+          }
+          const formatted = formatAuthError(createErr);
+          setAuthError(formatted.message);
+          setNeedsEmailProviderEnable(formatted.needsProviderEnable);
+          throw createErr;
+        }
+      }
+
       const formatted = formatAuthError(error);
       setAuthError(formatted.message);
       setNeedsEmailProviderEnable(formatted.needsProviderEnable);
