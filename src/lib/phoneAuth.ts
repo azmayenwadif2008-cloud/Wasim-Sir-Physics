@@ -1,7 +1,21 @@
 export const STUDENT_EMAIL_DOMAIN = 'student.wasimsirphysics.app';
 
+const BANGLA_DIGIT_MAP: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
 export function normalizeBdPhone(raw: string): string | null {
-  const digitsOnly = raw.replace(/[\s\-()]/g, '');
+  const ascii = raw.replace(/[০-৯]/g, (ch) => BANGLA_DIGIT_MAP[ch] ?? ch);
+  const digitsOnly = ascii.replace(/[\s\-()]/g, '');
   let normalized = digitsOnly;
 
   if (normalized.startsWith('+880')) {

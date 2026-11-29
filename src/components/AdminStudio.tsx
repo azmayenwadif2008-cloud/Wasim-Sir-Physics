@@ -35,6 +35,7 @@ import {
   extractPhoneFromAuthEmail,
   formatAuthError,
   isStudentPhoneEmail,
+  normalizeBdPhone,
 } from '../lib/phoneAuth';
 import {
   compressNoticeImage,
@@ -46,6 +47,7 @@ import type {
   AdminRequest,
   AdminUser,
   Enrollment,
+  EnrollmentRequest,
   Notice,
   NoticeAudience,
   NoticeCategory,
@@ -65,6 +67,25 @@ interface AdminWelcomeTheme {
   accentBorderClass: string;
   crestBgClass: string;
   kind: 'creator' | 'physics' | 'king' | 'luminary' | 'greatest' | 'package' | 'member';
+}
+
+function formatAdminStudioError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  if (!raw) return fallback;
+  if (raw.startsWith('{') && raw.includes('"error"')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) {
+        if (parsed.error.toLowerCase().includes('insufficient permissions')) {
+          return 'পারমিশন এরর: দয়া করে অ্যাডমিন একাউন্ট ভেরিফাই বা রিলোড করে আবার চেষ্টা করুন।';
+        }
+        return parsed.error;
+      }
+    } catch {
+      // Fallback to raw message
+    }
+  }
+  return raw;
 }
 
 function getAdminWelcomeTheme(rawName?: string | null, rawEmail?: string | null): AdminWelcomeTheme {
@@ -270,7 +291,7 @@ export function AdminStudio() {
     revokeAdminAccess,
   } = usePortal();
 
-  const [tab, setTab] = useState<'classes' | 'notices' | 'students' | 'results' | 'admins'>(
+  const [tab, setTab] = useState<'classes' | 'pending' | 'students' | 'results' | 'notices' | 'admins'>(
     'classes',
   );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -300,8 +321,10 @@ export function AdminStudio() {
   const [uploadingNoticeImage, setUploadingNoticeImage] = useState(false);
 
   // Student form state
-  const [studentAddMode, setStudentAddMode] = useState<'single' | 'bulk'>('single');
-  const [studentIdentifier, setStudentIdentifier] = useState('');
+  const [studentAddMode, setStudentAddMode] = useState<'mobile' | 'gmail' | 'bulk'>('mobile');
+  const [studentMobileInput, setStudentMobileInput] = useState('');
+  const [studentGmailInput, setStudentGmailInput] = useState('');
+  const [studentGmailPhoneInput, setStudentGmailPhoneInput] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentRoll, setStudentRoll] = useState('');
   const [studentCollege, setStudentCollege] = useState('');
@@ -515,30 +538,66 @@ export function AdminStudio() {
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentIdentifier.trim() || !studentName.trim()) {
-      setErrorMsg('Mobile number (or Gmail) and full name are required.');
+    setErrorMsg(null);
+    if (!studentName.trim()) {
+      setErrorMsg('Student full name is required.');
       return;
     }
+
+    let resolvedIdentifier = '';
+    let optionalPhone: string | undefined;
+
+    if (studentAddMode === 'mobile') {
+      const normalizedMobile = normalizeBdPhone(studentMobileInput);
+      if (!normalizedMobile) {
+        setErrorMsg('সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।');
+        return;
+      }
+      resolvedIdentifier = normalizedMobile;
+    } else {
+      const cleanGmail = studentGmailInput.trim().toLowerCase();
+      if (
+        !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanGmail) ||
+        isStudentPhoneEmail(cleanGmail)
+      ) {
+        setErrorMsg('সঠিক Gmail ঠিকানা দিন (যেমন: student@gmail.com)।');
+        return;
+      }
+      resolvedIdentifier = cleanGmail;
+      if (studentGmailPhoneInput.trim()) {
+        const normalizedOptionalPhone = normalizeBdPhone(studentGmailPhoneInput);
+        if (!normalizedOptionalPhone) {
+          setErrorMsg('অপশনাল মোবাইল নাম্বার দিলে ১১ ডিজিটের সঠিক নাম্বার দিন (01XXXXXXXXX)।');
+          return;
+        }
+        optionalPhone = normalizedOptionalPhone;
+      }
+    }
+
     setBusy(true);
     try {
       await addOrUpdateEnrollment({
-        identifier: studentIdentifier,
+        identifier: resolvedIdentifier,
         studentName,
         rollNumber: studentRoll,
         college: studentCollege,
+        phone: optionalPhone,
         sectionTime: studentSectionTime,
         guardianPhone: studentGuardianPhone,
         status: 'active',
       });
-      setStudentIdentifier('');
+      const addedName = studentName.trim();
+      setStudentMobileInput('');
+      setStudentGmailInput('');
+      setStudentGmailPhoneInput('');
       setStudentName('');
       setStudentRoll('');
       setStudentCollege('');
       setStudentSectionTime('');
       setStudentGuardianPhone('');
-      showToast(`${studentName} approved and added to Batch Student Roster.`);
+      showToast(`${addedName} approved and added to Batch Student Roster.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to enroll student.');
+      setErrorMsg(formatAdminStudioError(err, 'Failed to enroll student.'));
     } finally {
       setBusy(false);
     }
@@ -563,6 +622,7 @@ export function AdminStudio() {
 
   const handleSaveStudentProfileEdit = async (e: React.FormEvent, en: Enrollment) => {
     e.preventDefault();
+    setErrorMsg(null);
     if (!editStudentName.trim()) {
       setErrorMsg('Student name cannot be empty.');
       return;
@@ -583,9 +643,9 @@ export function AdminStudio() {
         targetGmail: editStudentGmail.trim() || undefined,
       });
       setEditingStudentEmail(null);
-      showToast(`${editStudentName} profile updated with Gmail.`);
+      showToast(`${editStudentName} profile updated cleanly.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update student profile.');
+      setErrorMsg(formatAdminStudioError(err, 'Failed to update student profile.'));
     } finally {
       setBusy(false);
     }
@@ -603,7 +663,40 @@ export function AdminStudio() {
           : `${en.studentName} activated.`,
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update student status.');
+      setErrorMsg(formatAdminStudioError(err, 'Failed to update student status.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResolveStudentRequest = async (
+    req: EnrollmentRequest,
+    decision: 'approved' | 'rejected',
+  ) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await resolveEnrollmentRequest(req, decision);
+      showToast(
+        decision === 'approved'
+          ? `${req.studentName} approved and added to Batch Student Roster.`
+          : `${req.studentName} registration rejected.`,
+      );
+    } catch (err) {
+      setErrorMsg(formatAdminStudioError(err, 'Failed to process student request.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveEnrollment = async (en: Enrollment) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await removeEnrollment(en.email);
+      showToast(`${en.studentName} removed from Batch Student Roster.`);
+    } catch (err) {
+      setErrorMsg(formatAdminStudioError(err, 'Failed to remove student.'));
     } finally {
       setBusy(false);
     }
@@ -715,6 +808,7 @@ export function AdminStudio() {
 
   const handleBulkAddStudents = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     const tokens = bulkIdentifiersText
       .split(/[\n,; ]+/)
       .map((s) => s.trim())
@@ -735,7 +829,7 @@ export function AdminStudio() {
         showToast(`${count} student account(s) approved at once.`);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Bulk enrollment failed.');
+      setErrorMsg(formatAdminStudioError(err, 'Bulk enrollment failed.'));
     } finally {
       setBusy(false);
     }
@@ -814,6 +908,7 @@ export function AdminStudio() {
   };
 
   const pendingRequests = allRequests.filter((r) => r.status === 'pending');
+  const rejectedRequests = allRequests.filter((r) => r.status === 'rejected');
   const pendingAdminRequests = allAdminRequests.filter((r) => r.status === 'pending');
   const rejectedAdminRequests = allAdminRequests.filter((r) => r.status === 'rejected');
   const activeCount = allEnrollments.filter((e) => e.status === 'active').length;
@@ -826,9 +921,9 @@ export function AdminStudio() {
     const q = rosterSearch.trim().toLowerCase();
     if (!q) return true;
     return (
-      en.email.toLowerCase().includes(q) ||
+      (en.email ?? '').toLowerCase().includes(q) ||
       (en.phone ?? '').toLowerCase().includes(q) ||
-      en.studentName.toLowerCase().includes(q) ||
+      (en.studentName ?? '').toLowerCase().includes(q) ||
       (en.rollNumber ?? '').toLowerCase().includes(q) ||
       (en.college ?? '').toLowerCase().includes(q)
     );
@@ -1064,12 +1159,16 @@ export function AdminStudio() {
             {activeCount}
           </div>
         </div>
-        <div className="p-5 border-r border-[#262B36]">
+        <button
+          type="button"
+          onClick={() => setTab('pending')}
+          className="p-5 border-r border-[#262B36] text-left hover:bg-pink-950/20 transition-colors cursor-pointer"
+        >
           <div className="text-xs text-slate-400 mb-1">Pending Student Approvals</div>
           <div className="font-mono text-2xl font-semibold tabular-nums text-pink-300">
             {pendingRequests.length}
           </div>
-        </div>
+        </button>
         <div className="p-5">
           <div className="text-xs text-slate-400 mb-1">Published Notices</div>
           <div className="font-mono text-2xl font-semibold tabular-nums text-sky-300">
@@ -1094,6 +1193,30 @@ export function AdminStudio() {
           </button>
           <button
             type="button"
+            onClick={() => setTab('notices')}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              tab === 'notices'
+                ? 'bg-sky-400 text-slate-950'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Notices ({notices.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('pending')}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              tab === 'pending'
+                ? 'bg-pink-500 text-white'
+                : pendingRequests.length > 0
+                  ? 'text-pink-300 hover:text-pink-200'
+                  : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Pending Students ({pendingRequests.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('students')}
             className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               tab === 'students'
@@ -1102,7 +1225,6 @@ export function AdminStudio() {
             }`}
           >
             Students &amp; Profiles ({allEnrollments.length})
-            {pendingRequests.length > 0 ? ` · ${pendingRequests.length} Pending` : ''}
           </button>
           <button
             type="button"
@@ -1114,17 +1236,6 @@ export function AdminStudio() {
             }`}
           >
             Individual Results ({allResults.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('notices')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-              tab === 'notices'
-                ? 'bg-sky-400 text-slate-950'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            Notices ({notices.length})
           </button>
           {isBootstrapAdmin && (
             <button
@@ -1741,36 +1852,68 @@ export function AdminStudio() {
         </div>
       )}
 
-      {/* Tab 3: Students & Registration Approval Queue */}
-      {tab === 'students' && (
-        <div className="space-y-8">
-          {pendingRequests.length > 0 && (
-            <div className="bg-[#181C24] border border-pink-700/60 rounded-xl overflow-hidden">
-              <div className="px-6 py-4 bg-pink-950/25 border-b border-pink-800/50 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-pink-300" />
-                  <h3 className="font-display text-base font-bold text-slate-50">
-                    Pending Student Registrations ({pendingRequests.length})
-                  </h3>
-                </div>
-                <span className="text-xs text-pink-300">
-                  Approve করলে শিক্ষার্থী সাথে সাথেই Phone + Password দিয়ে ঢুকতে পারবে
-                </span>
+      {/* Dedicated Tab: Pending Student Registrations */}
+      {tab === 'pending' && (
+        <div className="space-y-6">
+          {statusMessage && (
+            <div className="flex items-center gap-2 p-3.5 rounded-xl bg-green-950/60 border border-green-700 text-green-200 text-xs font-medium">
+              <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
+              <span>{statusMessage}</span>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="flex items-center gap-2 p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs font-medium">
+              <XCircle className="w-4 h-4 text-rose-300 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <div className="bg-[#181C24] border border-pink-700/60 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 bg-pink-950/25 border-b border-pink-800/50 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-pink-300" />
+                <h3 className="font-display text-base font-bold text-slate-50">
+                  Pending Student Registrations ({pendingRequests.length})
+                </h3>
               </div>
+              <span className="text-xs text-pink-300">
+                Approve করলে শিক্ষার্থী সাথে সাথেই মোবাইল/Gmail + Password দিয়ে ঢুকতে পারবে
+              </span>
+            </div>
+
+            {pendingRequests.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <p className="text-sm font-medium text-slate-200">
+                  এখন কোনো Pending Student আবেদন নেই।
+                </p>
+                <p className="text-xs text-slate-400">
+                  নতুন কোনো শিক্ষার্থী রেজিস্ট্রেশন করলে বা অনুমোদন চাইলে এখানে দেখতে পাবেন।
+                </p>
+              </div>
+            ) : (
               <div className="divide-y divide-[#262B36]">
                 {pendingRequests.map((req) => (
                   <div
                     key={req.uid}
                     className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <div className="text-sm font-semibold text-slate-100">
                         {req.studentName}{' '}
-                        <span className="font-mono text-xs font-semibold text-sky-300 ml-1">
-                          {req.phone}
-                        </span>
+                        {req.phone && (
+                          <span className="font-mono text-xs font-semibold text-sky-300 ml-1">
+                            {req.phone}
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
+                        {!isStudentPhoneEmail(req.email) && (
+                          <>
+                            <span className="font-mono text-purple-300">{req.email}</span>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
                         <span>{req.college || 'HSC Batch'}</span>
                         {req.transactionId && (
                           <>
@@ -1785,16 +1928,18 @@ export function AdminStudio() {
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => void resolveEnrollmentRequest(req, 'approved')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                        disabled={busy}
+                        onClick={() => void handleResolveStudentRequest(req, 'approved')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>Approve Student</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => void resolveEnrollmentRequest(req, 'rejected')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#D8DEE9] bg-[#CBD5E1]/10 border border-[#CBD5E1]/30 hover:bg-[#CBD5E1]/20 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                        disabled={busy}
+                        onClick={() => void handleResolveStudentRequest(req, 'rejected')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#D8DEE9] bg-[#CBD5E1]/10 border border-[#CBD5E1]/30 hover:bg-[#CBD5E1]/20 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <UserX className="w-3.5 h-3.5" />
                         <span>Reject</span>
@@ -1803,31 +1948,105 @@ export function AdminStudio() {
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+
+          {rejectedRequests.length > 0 && (
+            <div className="bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#262B36] flex items-center justify-between gap-2">
+                <h3 className="font-display text-sm font-bold text-slate-300">
+                  Rejected Registrations ({rejectedRequests.length})
+                </h3>
+                <span className="text-[11px] text-slate-500">
+                  প্রয়োজনে আবার Approve করতে পারবেন
+                </span>
+              </div>
+              <div className="divide-y divide-[#262B36]">
+                {rejectedRequests.map((req) => (
+                  <div
+                    key={req.uid}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-sm font-medium text-slate-200">
+                        {req.studentName}{' '}
+                        {req.phone && (
+                          <span className="font-mono text-xs text-slate-400 ml-1">
+                            {req.phone}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+                        {!isStudentPhoneEmail(req.email) && (
+                          <span className="font-mono">{req.email}</span>
+                        )}
+                        {req.college && <span>{req.college}</span>}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleResolveStudentRequest(req, 'approved')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>Re-Approve</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
+        </div>
+      )}
 
+      {/* Tab 3: Students & Profiles */}
+      {tab === 'students' && (
+        <div className="space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Pre-Approve Student (Single or Bulk) */}
+            {/* Pre-Approve Student (Mobile Number, Gmail, or Bulk List) */}
             <div className="lg:col-span-5 bg-[#181C24] border border-[#262B36] rounded-xl p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-display text-lg font-bold text-slate-50">
                   Pre-Approve Student
                 </h3>
                 <div className="inline-flex items-center gap-1 p-0.5 bg-[#0C0E13] border border-[#262B36] rounded-md">
                   <button
                     type="button"
-                    onClick={() => setStudentAddMode('single')}
-                    className={`px-2.5 py-1 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
-                      studentAddMode === 'single'
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setStudentAddMode('mobile');
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
+                      studentAddMode === 'mobile'
                         ? 'bg-sky-400 text-slate-950'
                         : 'text-slate-400 hover:text-slate-100'
                     }`}
                   >
-                    Single
+                    <Phone className="w-3 h-3" />
+                    <span>Mobile Number</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setStudentAddMode('bulk')}
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setStudentAddMode('gmail');
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
+                      studentAddMode === 'gmail'
+                        ? 'bg-purple-500 text-white'
+                        : 'text-slate-400 hover:text-slate-100'
+                    }`}
+                  >
+                    <Mail className="w-3 h-3" />
+                    <span>Gmail</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setStudentAddMode('bulk');
+                    }}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
                       studentAddMode === 'bulk'
                         ? 'bg-sky-400 text-slate-950'
@@ -1839,30 +2058,87 @@ export function AdminStudio() {
                 </div>
               </div>
 
-              {studentAddMode === 'single' ? (
+              {statusMessage && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-green-950/60 border border-green-700 text-green-200 text-xs font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
+                  <span>{statusMessage}</span>
+                </div>
+              )}
+
+              {errorMsg && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs font-medium">
+                  <XCircle className="w-4 h-4 text-rose-300 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {studentAddMode !== 'bulk' ? (
                 <form onSubmit={handleAddStudent} className="space-y-4">
                   <p className="text-xs text-slate-400">
-                    Add a student&apos;s 11-digit mobile number (e.g. 01712345678) or Gmail address to grant classroom access.
+                    {studentAddMode === 'mobile'
+                      ? "শিক্ষার্থীর ১১ ডিজিটের মোবাইল নাম্বার দিয়ে ব্যাচে যুক্ত করুন।"
+                      : "শিক্ষার্থীর আসল Gmail ঠিকানা দিয়ে ব্যাচে যুক্ত করুন।"}
                   </p>
 
-                  <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
-                      Mobile Number or Gmail
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={128}
-                      placeholder="01712345678 or student@gmail.com"
-                      value={studentIdentifier}
-                      onChange={(e) => setStudentIdentifier(e.target.value)}
-                      className={`${inputClass} font-mono`}
-                    />
-                  </div>
+                  {studentAddMode === 'mobile' ? (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        11-Digit Mobile Number <span className="text-pink-400">*</span>
+                      </label>
+                      <div className="relative">
+                        <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="tel"
+                          required
+                          maxLength={24}
+                          placeholder="01712345678"
+                          value={studentMobileInput}
+                          onChange={(e) => setStudentMobileInput(e.target.value)}
+                          className={`${inputClass} pl-9 font-mono`}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
+                          Student Gmail Address <span className="text-pink-400">*</span>
+                        </label>
+                        <div className="relative">
+                          <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="email"
+                            required
+                            maxLength={128}
+                            placeholder="student@gmail.com"
+                            value={studentGmailInput}
+                            onChange={(e) => setStudentGmailInput(e.target.value)}
+                            className={`${inputClass} pl-9 font-mono`}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
+                          Mobile Number (Optional)
+                        </label>
+                        <div className="relative">
+                          <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="tel"
+                            maxLength={24}
+                            placeholder="01XXXXXXXXX"
+                            value={studentGmailPhoneInput}
+                            onChange={(e) => setStudentGmailPhoneInput(e.target.value)}
+                            className={`${inputClass} pl-9 font-mono`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-medium text-slate-300 mb-1">
-                      Student Full Name
+                      Student Full Name <span className="text-pink-400">*</span>
                     </label>
                     <input
                       type="text"
@@ -2089,8 +2365,9 @@ export function AdminStudio() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => void removeEnrollment(en.email)}
-                              className="p-1.5 text-slate-400 hover:text-[#E2E8F0] rounded-lg hover:bg-[#CBD5E1]/15 transition-colors cursor-pointer"
+                              disabled={busy}
+                              onClick={() => void handleRemoveEnrollment(en)}
+                              className="p-1.5 text-slate-400 hover:text-[#E2E8F0] disabled:opacity-50 rounded-lg hover:bg-[#CBD5E1]/15 transition-colors cursor-pointer"
                               title="Remove student"
                             >
                               <Trash2 className="w-4 h-4" />

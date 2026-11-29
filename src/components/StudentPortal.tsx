@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { HSC28_PHYSICS_CHAPTERS } from '../data/hsc28Curriculum';
 import { usePortal } from '../context/PortalContext';
-import { extractPhoneFromAuthEmail, isStudentPhoneEmail } from '../lib/phoneAuth';
+import { extractPhoneFromAuthEmail, isStudentPhoneEmail, normalizeBdPhone } from '../lib/phoneAuth';
 import { parseVideoUrl } from '../lib/videoUtils';
 import type { ClassStream, PaymentMethod, RecordedClass } from '../types/portal';
 import { AdminStudio } from './AdminStudio';
@@ -108,9 +108,12 @@ export function StudentPortal({
     onPanelModeChange?.(nextRole);
   };
   const [studentAuthMode, setStudentAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [studentLoginMethod, setStudentLoginMethod] = useState<'phone' | 'gmail'>('phone');
   const [adminAuthMode, setAdminAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [adminLoginMethod, setAdminLoginMethod] = useState<'phone' | 'gmail'>('phone');
 
-  const [studentIdentifier, setStudentIdentifier] = useState('');
+  const [studentLoginPhone, setStudentLoginPhone] = useState('');
+  const [studentLoginGmail, setStudentLoginGmail] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
   const [studentPass, setStudentPass] = useState('');
@@ -128,7 +131,8 @@ export function StudentPortal({
   const [legacyCurrentPass, setLegacyCurrentPass] = useState('');
   const [showLegacyPass, setShowLegacyPass] = useState(false);
   const [legacyLinkMessage, setLegacyLinkMessage] = useState<string | null>(null);
-  const [adminLoginIdentifier, setAdminLoginIdentifier] = useState('');
+  const [adminLoginPhone, setAdminLoginPhone] = useState('');
+  const [adminLoginGmail, setAdminLoginGmail] = useState('');
   const [adminRegName, setAdminRegName] = useState('');
   const [adminRegPhone, setAdminRegPhone] = useState('');
   const [adminEmailInput, setAdminEmailInput] = useState('');
@@ -140,6 +144,7 @@ export function StudentPortal({
   const [adminReqBusy, setAdminReqBusy] = useState(false);
   const [adminRefreshNote, setAdminRefreshNote] = useState<string | null>(null);
   const [showAdminPass, setShowAdminPass] = useState(false);
+  const [loginMethodError, setLoginMethodError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
   // Student workspace state
@@ -298,6 +303,7 @@ export function StudentPortal({
 
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginMethodError(null);
     setAuthBusy(true);
     setResetSentEmail(null);
     try {
@@ -311,8 +317,29 @@ export function StudentPortal({
       } else if (studentAuthMode === 'forgot') {
         await sendStudentPasswordReset(resetEmailInput);
         setResetSentEmail(resetEmailInput.trim().toLowerCase());
+      } else if (studentLoginMethod === 'phone') {
+        const normalizedPhone = normalizeBdPhone(studentLoginPhone);
+        if (!normalizedPhone) {
+          setLoginMethodError(
+            studentLoginPhone.includes('@')
+              ? 'এটি মোবাইল নাম্বার ট্যাব — Gmail দিয়ে লগইন করতে উপরের Gmail ট্যাবে যান।'
+              : 'সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।',
+          );
+          return;
+        }
+        await loginStudentWithIdentifier(normalizedPhone, studentPass);
       } else {
-        await loginStudentWithIdentifier(studentIdentifier, studentPass);
+        const cleanGmail = studentLoginGmail.trim().toLowerCase();
+        if (
+          !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanGmail) ||
+          isStudentPhoneEmail(cleanGmail)
+        ) {
+          setLoginMethodError(
+            'সঠিক Gmail ঠিকানা দিন (যেমন: yourname@gmail.com)। মোবাইল নাম্বার দিয়ে ঢুকতে মোবাইল নাম্বার ট্যাবে যান।',
+          );
+          return;
+        }
+        await loginStudentWithIdentifier(cleanGmail, studentPass);
       }
     } catch {
       // Error surfaced via authError
@@ -331,7 +358,8 @@ export function StudentPortal({
       setUrlResetCode(null);
       setStudentAuthMode('login');
       if (urlResetEmail) {
-        setStudentIdentifier(urlResetEmail);
+        setStudentLoginMethod('gmail');
+        setStudentLoginGmail(urlResetEmail);
       }
       if (typeof window !== 'undefined') {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -362,6 +390,7 @@ export function StudentPortal({
 
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginMethodError(null);
     setAuthBusy(true);
     setAdminResetSentEmail(null);
     try {
@@ -375,8 +404,29 @@ export function StudentPortal({
       } else if (adminAuthMode === 'forgot') {
         await sendAdminPasswordReset(adminResetEmailInput);
         setAdminResetSentEmail(adminResetEmailInput.trim().toLowerCase());
+      } else if (adminLoginMethod === 'phone') {
+        const normalizedPhone = normalizeBdPhone(adminLoginPhone);
+        if (!normalizedPhone) {
+          setLoginMethodError(
+            adminLoginPhone.includes('@')
+              ? 'এটি মোবাইল নাম্বার ট্যাব — Admin Gmail দিয়ে ঢুকতে Gmail ট্যাবে যান।'
+              : 'সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।',
+          );
+          return;
+        }
+        await loginAdminWithIdentifier(normalizedPhone, adminPassInput);
       } else {
-        await loginAdminWithIdentifier(adminLoginIdentifier, adminPassInput);
+        const cleanGmail = adminLoginGmail.trim().toLowerCase();
+        if (
+          !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanGmail) ||
+          isStudentPhoneEmail(cleanGmail)
+        ) {
+          setLoginMethodError(
+            'সঠিক Admin Gmail ঠিকানা দিন (যেমন: admin@gmail.com)। মোবাইল নাম্বার দিয়ে ঢুকতে মোবাইল নাম্বার ট্যাবে যান।',
+          );
+          return;
+        }
+        await loginAdminWithIdentifier(cleanGmail, adminPassInput);
       }
     } catch {
       // Error surfaced via adminAuthError
@@ -426,7 +476,7 @@ export function StudentPortal({
   };
 
   const renderDualLoginCard = (activeRole: 'student' | 'admin') => {
-    const activeError = activeRole === 'admin' ? adminAuthError : authError;
+    const activeError = loginMethodError ?? (activeRole === 'admin' ? adminAuthError : authError);
     const activeNeedsEnable =
       activeRole === 'admin' ? adminNeedsEmailProviderEnable : needsEmailProviderEnable;
 
@@ -440,6 +490,7 @@ export function StudentPortal({
                 type="button"
                 onClick={() => {
                   switchPanelMode('student');
+                  setLoginMethodError(null);
                   clearAuthFeedback();
                   clearAdminAuthFeedback();
                 }}
@@ -455,6 +506,7 @@ export function StudentPortal({
                 type="button"
                 onClick={() => {
                   switchPanelMode('admin');
+                  setLoginMethodError(null);
                   clearAuthFeedback();
                   clearAdminAuthFeedback();
                 }}
@@ -770,22 +822,85 @@ export function StudentPortal({
                           </div>
                         </>
                       ) : (
-                        <div>
-                          <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                            মোবাইল নাম্বার অথবা Gmail (যেকোনো একটি দিলেই হবে)
-                          </label>
-                          <div className="relative">
-                            <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              required
-                              autoComplete="username"
-                              placeholder="01XXXXXXXXX অথবা yourname@gmail.com"
-                              value={studentIdentifier}
-                              onChange={(e) => setStudentIdentifier(e.target.value)}
-                              className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 placeholder:font-sans bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-purple-400"
-                            />
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-1 p-1 bg-[#0C0E13] border border-[#262B36] rounded-lg">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStudentLoginMethod('phone');
+                                setLoginMethodError(null);
+                                clearAuthFeedback();
+                              }}
+                              className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                                studentLoginMethod === 'phone'
+                                  ? 'bg-[#181C24] text-sky-300 border border-sky-500/40'
+                                  : 'text-slate-400 hover:text-slate-100'
+                              }`}
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>মোবাইল নাম্বার</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStudentLoginMethod('gmail');
+                                setLoginMethodError(null);
+                                clearAuthFeedback();
+                              }}
+                              className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                                studentLoginMethod === 'gmail'
+                                  ? 'bg-[#181C24] text-purple-300 border border-purple-500/40'
+                                  : 'text-slate-400 hover:text-slate-100'
+                              }`}
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Gmail</span>
+                            </button>
                           </div>
+
+                          {studentLoginMethod === 'phone' ? (
+                            <div>
+                              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                                মোবাইল নাম্বার (১১ ডিজিট)
+                              </label>
+                              <div className="relative">
+                                <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="tel"
+                                  required
+                                  autoComplete="tel"
+                                  placeholder="01XXXXXXXXX"
+                                  value={studentLoginPhone}
+                                  onChange={(e) => {
+                                    setStudentLoginPhone(e.target.value);
+                                    setLoginMethodError(null);
+                                  }}
+                                  className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-purple-400"
+                                />
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                                তোমার Gmail ঠিকানা
+                              </label>
+                              <div className="relative">
+                                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="email"
+                                  required
+                                  autoComplete="email"
+                                  placeholder="yourname@gmail.com"
+                                  value={studentLoginGmail}
+                                  onChange={(e) => {
+                                    setStudentLoginGmail(e.target.value);
+                                    setLoginMethodError(null);
+                                  }}
+                                  className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-purple-400"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -799,10 +914,11 @@ export function StudentPortal({
                               type="button"
                               onClick={() => {
                                 setStudentAuthMode('forgot');
-                                if (studentIdentifier.includes('@')) {
-                                  setResetEmailInput(studentIdentifier.trim());
+                                if (studentLoginGmail.includes('@')) {
+                                  setResetEmailInput(studentLoginGmail.trim());
                                 }
                                 setResetSentEmail(null);
+                                setLoginMethodError(null);
                                 clearAuthFeedback();
                               }}
                               className="text-[11px] font-semibold text-pink-300 hover:text-pink-200 transition-colors cursor-pointer"
@@ -1035,22 +1151,85 @@ export function StudentPortal({
                           </div>
                         </>
                       ) : (
-                        <div>
-                          <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                            মোবাইল নাম্বার অথবা Admin Gmail
-                          </label>
-                          <div className="relative">
-                            <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                            <input
-                              type="text"
-                              required
-                              autoComplete="username"
-                              placeholder="01XXXXXXXXX অথবা admin@gmail.com"
-                              value={adminLoginIdentifier}
-                              onChange={(e) => setAdminLoginIdentifier(e.target.value)}
-                              className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 placeholder:font-sans bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
-                            />
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-1 p-1 bg-[#0C0E13] border border-[#262B36] rounded-lg">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAdminLoginMethod('phone');
+                                setLoginMethodError(null);
+                                clearAdminAuthFeedback();
+                              }}
+                              className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                                adminLoginMethod === 'phone'
+                                  ? 'bg-[#181C24] text-sky-300 border border-sky-500/40'
+                                  : 'text-slate-400 hover:text-slate-100'
+                              }`}
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>মোবাইল নাম্বার</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAdminLoginMethod('gmail');
+                                setLoginMethodError(null);
+                                clearAdminAuthFeedback();
+                              }}
+                              className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                                adminLoginMethod === 'gmail'
+                                  ? 'bg-[#181C24] text-purple-300 border border-purple-500/40'
+                                  : 'text-slate-400 hover:text-slate-100'
+                              }`}
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Admin Gmail</span>
+                            </button>
                           </div>
+
+                          {adminLoginMethod === 'phone' ? (
+                            <div>
+                              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                                অ্যাডমিন মোবাইল নাম্বার (১১ ডিজিট)
+                              </label>
+                              <div className="relative">
+                                <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="tel"
+                                  required
+                                  autoComplete="tel"
+                                  placeholder="01XXXXXXXXX"
+                                  value={adminLoginPhone}
+                                  onChange={(e) => {
+                                    setAdminLoginPhone(e.target.value);
+                                    setLoginMethodError(null);
+                                  }}
+                                  className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                                />
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                                আপনার Admin Gmail
+                              </label>
+                              <div className="relative">
+                                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="email"
+                                  required
+                                  autoComplete="email"
+                                  placeholder="admin@gmail.com"
+                                  value={adminLoginGmail}
+                                  onChange={(e) => {
+                                    setAdminLoginGmail(e.target.value);
+                                    setLoginMethodError(null);
+                                  }}
+                                  className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -1067,10 +1246,11 @@ export function StudentPortal({
                               type="button"
                               onClick={() => {
                                 setAdminAuthMode('forgot');
-                                if (adminLoginIdentifier.includes('@')) {
-                                  setAdminResetEmailInput(adminLoginIdentifier.trim());
+                                if (adminLoginGmail.includes('@')) {
+                                  setAdminResetEmailInput(adminLoginGmail.trim());
                                 }
                                 setAdminResetSentEmail(null);
+                                setLoginMethodError(null);
                                 clearAdminAuthFeedback();
                               }}
                               className="text-[11px] font-semibold text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"

@@ -2422,10 +2422,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           ? prev.addedByUid
           : adminUser.uid;
 
-      const baseEnrollmentData: Record<string, unknown> = {
-        email: primaryKey,
+      const mutableEnrollmentFields: Record<string, unknown> = {
         studentName: input.studentName.trim().slice(0, 100),
-        batch: 'HSC-28',
         rollNumber: (input.rollNumber ?? prev?.rollNumber ?? '').trim().slice(0, 32),
         college: (input.college ?? prev?.college ?? '').trim().slice(0, 120),
         phone: finalPhone,
@@ -2439,14 +2437,19 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
             : (prev?.photoUrl ?? ''),
         status: input.status,
         addedByUid: effectiveAddedByUid,
-        createdAt:
-          existingSnap.exists() && prev?.createdAt
-            ? prev.createdAt
-            : prev?.createdAt ?? serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
 
-      await setDoc(doc(adminDb, 'enrollments', primaryKey), baseEnrollmentData, { merge: true });
+      if (existingSnap.exists()) {
+        await updateDoc(doc(adminDb, 'enrollments', primaryKey), mutableEnrollmentFields);
+      } else {
+        await setDoc(doc(adminDb, 'enrollments', primaryKey), {
+          email: primaryKey,
+          batch: 'HSC-28',
+          ...mutableEnrollmentFields,
+          createdAt: serverTimestamp(),
+        });
+      }
 
       // If enrollment was moved from a legacy or old email, clean up old doc
       if (primaryKey !== sourceEmailKey && sourceSnap.exists()) {
@@ -2673,41 +2676,57 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       existingByKey.set(en.email.toLowerCase(), en);
     }
 
-    const batch = writeBatch(adminDb);
-    const now = serverTimestamp();
-
-    for (const { emailKey, phone } of mapped.values()) {
-      const existing = existingByKey.get(emailKey);
-      if (existing) {
-        batch.update(doc(adminDb, 'enrollments', emailKey), {
-          status: 'active',
-          updatedAt: now,
-        });
-      } else {
-        const fallbackName = phone
-          ? `Student ${phone.slice(-4)}`
-          : emailKey.split('@')[0]?.replace(/[._-]+/g, ' ') || 'HSC Student';
-        batch.set(
-          doc(adminDb, 'enrollments', emailKey),
-          {
-            email: emailKey,
-            studentName: fallbackName.slice(0, 100),
-            batch: 'HSC-28',
-            rollNumber: '',
-            college: '',
-            phone,
-            status: 'active',
-            addedByUid: adminUser.uid,
-            createdAt: now,
-            updatedAt: now,
-          },
-          { merge: true },
-        );
-      }
+    const entries = Array.from(mapped.values());
+    const missingFromLocal = entries.filter(({ emailKey }) => !existingByKey.has(emailKey));
+    const serverExistingSet = new Set<string>();
+    if (missingFromLocal.length > 0) {
+      const snaps = await Promise.all(
+        missingFromLocal.map(({ emailKey }) =>
+          getDoc(doc(adminDb, 'enrollments', emailKey)).catch(() => null),
+        ),
+      );
+      snaps.forEach((snap, idx) => {
+        if (snap?.exists()) {
+          serverExistingSet.add(missingFromLocal[idx].emailKey);
+        }
+      });
     }
 
+    const CHUNK_SIZE = 400;
     try {
-      await batch.commit();
+      for (let i = 0; i < entries.length; i += CHUNK_SIZE) {
+        const chunk = entries.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(adminDb);
+        const now = serverTimestamp();
+
+        for (const { emailKey, phone } of chunk) {
+          const ref = doc(adminDb, 'enrollments', emailKey);
+          if (existingByKey.has(emailKey) || serverExistingSet.has(emailKey)) {
+            batch.update(ref, {
+              status: 'active',
+              updatedAt: now,
+            });
+          } else {
+            const fallbackName = phone
+              ? `Student ${phone.slice(-4)}`
+              : emailKey.split('@')[0]?.replace(/[._-]+/g, ' ') || 'HSC Student';
+            batch.set(ref, {
+              email: emailKey,
+              studentName: fallbackName.slice(0, 100),
+              batch: 'HSC-28',
+              rollNumber: '',
+              college: '',
+              phone,
+              status: 'active',
+              addedByUid: adminUser.uid,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+        }
+
+        await batch.commit();
+      }
       return mapped.size;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'enrollments/bulk', adminAuth.currentUser);
@@ -2743,18 +2762,36 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
     if (decision === 'approved') {
       const emailKey = request.email.trim().toLowerCase();
-      batch.set(doc(adminDb, 'enrollments', emailKey), {
-        email: emailKey,
-        studentName: request.studentName,
-        batch: 'HSC-28',
-        college: request.college ?? '',
-        phone: request.phone,
-        rollNumber: `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
-        status: 'active',
-        addedByUid: adminUser.uid,
-        createdAt: now,
-        updatedAt: now,
-      });
+      const enrollRef = doc(adminDb, 'enrollments', emailKey);
+      const existingSnap = await getDoc(enrollRef);
+      if (existingSnap.exists()) {
+        const prev = existingSnap.data() as Enrollment;
+        batch.update(enrollRef, {
+          studentName: request.studentName.trim().slice(0, 100),
+          college: (request.college ?? prev.college ?? '').trim().slice(0, 120),
+          phone: (request.phone || prev.phone || '').trim().slice(0, 24),
+          rollNumber: prev.rollNumber || `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
+          status: 'active',
+          addedByUid:
+            prev.addedByUid && /^[a-zA-Z0-9_\-]+$/.test(prev.addedByUid)
+              ? prev.addedByUid
+              : adminUser.uid,
+          updatedAt: now,
+        });
+      } else {
+        batch.set(enrollRef, {
+          email: emailKey,
+          studentName: request.studentName.trim().slice(0, 100),
+          batch: 'HSC-28',
+          college: (request.college ?? '').trim().slice(0, 120),
+          phone: (request.phone ?? '').trim().slice(0, 24),
+          rollNumber: `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
+          status: 'active',
+          addedByUid: adminUser.uid,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
     }
 
     try {
