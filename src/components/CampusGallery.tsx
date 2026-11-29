@@ -192,9 +192,21 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
 ];
 
-export function CampusGallery() {
+interface CampusGalleryProps {
+  initialItemId?: string | null;
+  onBackHome?: () => void;
+  onOpenLab?: (chapter: number, preset?: 'default' | 'neymar') => void;
+}
+
+export function CampusGallery({ initialItemId, onBackHome, onOpenLab }: CampusGalleryProps) {
   const [filter, setFilter] = useState<GalleryCategory>('all');
-  const [stageIndex, setStageIndex] = useState(0);
+  const [stageIndex, setStageIndex] = useState(() => {
+    if (initialItemId) {
+      const foundIdx = GALLERY_ITEMS.findIndex((i) => i.id === initialItemId);
+      if (foundIdx !== -1) return foundIdx;
+    }
+    return 0;
+  });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [slideshowPlaying, setSlideshowPlaying] = useState(true);
   const [stageHovered, setStageHovered] = useState(false);
@@ -210,6 +222,13 @@ export function CampusGallery() {
       setStageIndex(idx);
     }
   }, []);
+
+  useEffect(() => {
+    if (initialItemId) {
+      setFilter('all');
+      selectById(initialItemId);
+    }
+  }, [initialItemId, selectById]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -266,59 +285,70 @@ export function CampusGallery() {
   }, [lightboxOpen, showPrev, showNext]);
 
   return (
-    <section
-      id="campus-gallery"
-      className="py-14 sm:py-20 border-t border-[#262B36] bg-[#14171D]"
-    >
-      <div className="max-w-[1200px] mx-auto px-6">
-        {/* Header + Filter Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-          <div>
-            <p className="text-xs font-medium text-pink-300 tracking-wide mb-2">
-              অবজারভেটরি ফটো কনসোল · ১২টি বাস্তব দৃশ্যপট
-            </p>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-slate-100 text-balance">
-              ক্লাসরুম, স্টুডিও ও মেধাবী সংবর্ধনার আর্কাইভ
-            </h2>
+    <main className="min-h-[calc(100vh-140px)] bg-[#0B1118] bg-[radial-gradient(ellipse_75%_40%_at_50%_0%,rgba(56,189,248,0.09),transparent_72%)]">
+      <section id="campus-gallery" className="py-10 sm:py-16">
+        <div className="max-w-[1200px] mx-auto px-6">
+          {/* Header + Filter Controls */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div>
+              <p className="text-xs font-medium text-sky-300 tracking-wide mb-2">
+                অবজারভেটরি ফটো কনসোল · ১২টি বাস্তব দৃশ্যপট
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-sky-50 text-balance">
+                ক্লাসরুম, স্টুডিও ও মেধাবী সংবর্ধনার আর্কাইভ
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#121B26] border border-[#213145] rounded-lg">
+                {(
+                  [
+                    { id: 'all', label: 'সকল মুহূর্ত (১২)' },
+                    { id: 'classroom', label: 'ক্লাসরুম ও স্টুডিও' },
+                    { id: 'achievers', label: 'এসএসসি মেধাবী ও সংবর্ধনা' },
+                    { id: 'exams', label: 'মূল্যায়ন ও মেন্টরশিপ' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setFilter(tab.id);
+                      if (tab.id !== 'all') {
+                        const first = GALLERY_ITEMS.find((i) => i.category === tab.id);
+                        if (first) selectById(first.id);
+                      }
+                    }}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      filter === tab.id
+                        ? 'bg-sky-400 text-[#091017] font-semibold'
+                        : 'text-sky-100/80 hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {onBackHome && (
+                <button
+                  type="button"
+                  onClick={onBackHome}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-sky-100 bg-[#121B26] border border-[#213145] hover:border-sky-400/70 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>হোমপেজ</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#181C24] border border-[#262B36] rounded-lg self-start lg:self-auto">
-            {(
-              [
-                { id: 'all', label: 'সকল মুহূর্ত (১২)' },
-                { id: 'classroom', label: 'ক্লাসরুম ও স্টুডিও' },
-                { id: 'achievers', label: 'এসএসসি মেধাবী ও সংবর্ধনা' },
-                { id: 'exams', label: 'মূল্যায়ন ও মেন্টরশিপ' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setFilter(tab.id);
-                  if (tab.id !== 'all') {
-                    const first = GALLERY_ITEMS.find((i) => i.category === tab.id);
-                    if (first) selectById(first.id);
-                  }
-                }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                  filter === tab.id
-                    ? 'bg-sky-400 text-slate-950 font-semibold'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Uncommon Interactive Observatory Cinema Console */}
-        <div
-          onMouseEnter={() => setStageHovered(true)}
-          onMouseLeave={() => setStageHovered(false)}
-          className="grid grid-cols-1 lg:grid-cols-12 border border-[#262B36] rounded-2xl overflow-hidden bg-[#181C24] mb-5"
-        >
+          {/* Uncommon Interactive Observatory Cinema Console */}
+          <div
+            onMouseEnter={() => setStageHovered(true)}
+            onMouseLeave={() => setStageHovered(false)}
+            className="grid grid-cols-1 lg:grid-cols-12 border border-[#213145] rounded-2xl overflow-hidden bg-[#121B26] mb-5"
+          >
           {/* Left Stage: Uncropped Full View */}
           <div className="lg:col-span-8 relative bg-[#0C0E13] h-[300px] sm:h-[400px] lg:h-[440px] flex items-center justify-center p-3 sm:p-5">
             <button
@@ -427,20 +457,24 @@ export function CampusGallery() {
                 </button>
 
                 {activeItem.linkToLab && (
-                  <a
-                    href="#physics-lab"
-                    onClick={() =>
-                      window.dispatchEvent(
-                        new CustomEvent('select-physics-lab-chapter', {
-                          detail: { chapter: 3, preset: 'neymar' },
-                        }),
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-pink-500 hover:bg-pink-400 rounded-lg transition-colors whitespace-nowrap"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onOpenLab) {
+                        onOpenLab(3, 'neymar');
+                      } else {
+                        window.dispatchEvent(
+                          new CustomEvent('select-physics-lab-chapter', {
+                            detail: { chapter: 3, preset: 'neymar' },
+                          }),
+                        );
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#091017] bg-sky-400 hover:bg-sky-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Compass className="w-3.5 h-3.5" />
                     <span>ল্যাবে দেখো</span>
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
@@ -585,21 +619,25 @@ export function CampusGallery() {
 
               <div className="flex items-center gap-2 shrink-0">
                 {activeItem.linkToLab && (
-                  <a
-                    href="#physics-lab"
+                  <button
+                    type="button"
                     onClick={() => {
                       setLightboxOpen(false);
-                      window.dispatchEvent(
-                        new CustomEvent('select-physics-lab-chapter', {
-                          detail: { chapter: 3, preset: 'neymar' },
-                        }),
-                      );
+                      if (onOpenLab) {
+                        onOpenLab(3, 'neymar');
+                      } else {
+                        window.dispatchEvent(
+                          new CustomEvent('select-physics-lab-chapter', {
+                            detail: { chapter: 3, preset: 'neymar' },
+                          }),
+                        );
+                      }
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-pink-500 hover:bg-pink-400 rounded-lg transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#091017] bg-sky-400 hover:bg-sky-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Compass className="w-3.5 h-3.5" />
                     <span>ল্যাবে পরীক্ষা করো</span>
-                  </a>
+                  </button>
                 )}
                 <button
                   type="button"
@@ -645,5 +683,6 @@ export function CampusGallery() {
         </div>
       )}
     </section>
+    </main>
   );
 }

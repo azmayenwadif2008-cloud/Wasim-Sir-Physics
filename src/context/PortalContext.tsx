@@ -12,6 +12,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
   updateProfile,
   verifyBeforeUpdateEmail,
   verifyPasswordResetCode,
@@ -54,6 +55,8 @@ import {
   slugifyId,
 } from '../lib/videoUtils';
 import type {
+  AdminRequest,
+  AdminUser,
   ClassStream,
   Enrollment,
   EnrollmentRequest,
@@ -71,6 +74,7 @@ const STUDENT_SESSION_STORAGE_KEY = 'wsp_student_session_started_at';
 const STUDENT_FORCE_REAUTH_VERSION = '2026-11-27-gmail-req-v1';
 const STUDENT_MIGRATION_VERSION_KEY = 'wsp_student_migration_version';
 const PENDING_STUDENT_PROFILE_KEY = 'wsp_pending_student_profile';
+const PENDING_ADMIN_PROFILE_KEY = 'wsp_pending_admin_profile';
 
 interface PendingStudentProfile {
   uid: string;
@@ -78,6 +82,53 @@ interface PendingStudentProfile {
   studentName: string;
   phone: string;
   college?: string;
+}
+
+interface PendingAdminProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  phone: string;
+}
+
+function readPendingAdminProfile(uid: string): PendingAdminProfile | null {
+  try {
+    const raw = window.localStorage.getItem(PENDING_ADMIN_PROFILE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingAdminProfile>;
+    if (
+      parsed.uid === uid &&
+      typeof parsed.email === 'string' &&
+      typeof parsed.displayName === 'string' &&
+      typeof parsed.phone === 'string'
+    ) {
+      return {
+        uid: parsed.uid,
+        email: parsed.email,
+        displayName: parsed.displayName,
+        phone: parsed.phone,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writePendingAdminProfile(profile: PendingAdminProfile) {
+  try {
+    window.localStorage.setItem(PENDING_ADMIN_PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+function clearPendingAdminProfile() {
+  try {
+    window.localStorage.removeItem(PENDING_ADMIN_PROFILE_KEY);
+  } catch {
+    // Ignore storage unavailability
+  }
 }
 
 function readPendingStudentProfile(uid: string): PendingStudentProfile | null {
@@ -271,14 +322,32 @@ interface PortalContextValue {
   adminUser: User | null;
   adminAuthReady: boolean;
   isAdmin: boolean;
+  isBootstrapAdmin: boolean;
+  adminRecord: AdminUser | null;
+  myAdminRequest: AdminRequest | null;
+  allAdmins: AdminUser[];
+  allAdminRequests: AdminRequest[];
   needsAdminEmailVerification: boolean;
   adminAuthError: string | null;
   adminNeedsEmailProviderEnable: boolean;
+  adminExistingEmailConflict: string | null;
   clearAdminAuthFeedback: () => void;
   signInAdminWithGoogle: () => Promise<void>;
-  loginAdminWithEmailPassword: (email: string, password: string) => Promise<void>;
-  registerAdminWithEmailPassword: (email: string, password: string) => Promise<void>;
-  linkAdminPassword: (password: string) => Promise<void>;
+  loginAdminWithIdentifier: (identifier: string, password: string) => Promise<void>;
+  registerAdminAccount: (input: {
+    displayName: string;
+    phone: string;
+    email: string;
+    password: string;
+  }) => Promise<void>;
+  submitAdminAccessRequest: (input: { displayName: string; phone: string }) => Promise<void>;
+  sendAdminPasswordReset: (email: string) => Promise<void>;
+  linkAdminPassword: (password: string, currentPassword?: string) => Promise<void>;
+  resolveAdminRequest: (
+    request: AdminRequest,
+    decision: 'approved' | 'rejected',
+  ) => Promise<void>;
+  revokeAdminAccess: (admin: AdminUser) => Promise<void>;
   resendAdminVerification: () => Promise<void>;
   refreshVerifiedSession: () => Promise<boolean>;
   logoutAdmin: () => Promise<void>;
@@ -352,6 +421,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [adminAuthReady, setAdminAuthReady] = useState(false);
   const [adminTokenVerified, setAdminTokenVerified] = useState(false);
   const [isAdminDoc, setIsAdminDoc] = useState(false);
+  const [adminRecord, setAdminRecord] = useState<AdminUser | null>(null);
+  const [myAdminRequest, setMyAdminRequest] = useState<AdminRequest | null>(null);
+  const [allAdmins, setAllAdmins] = useState<AdminUser[]>([]);
+  const [allAdminRequests, setAllAdminRequests] = useState<AdminRequest[]>([]);
   const [adminClasses, setAdminClasses] = useState<RecordedClass[]>([]);
   const [adminNotices, setAdminNotices] = useState<Notice[]>([]);
   const [allEnrollments, setAllEnrollments] = useState<Enrollment[]>([]);
@@ -359,6 +432,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [allResults, setAllResults] = useState<StudentResult[]>([]);
   const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
   const [adminNeedsEmailProviderEnable, setAdminNeedsEmailProviderEnable] = useState(false);
+  const [adminExistingEmailConflict, setAdminExistingEmailConflict] = useState<string | null>(null);
 
   const normalizedEmail = user?.email?.trim().toLowerCase() ?? '';
   const isPhoneStudent = isStudentPhoneEmail(normalizedEmail);
@@ -375,17 +449,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const adminHasVerifiedEmail = Boolean(adminUser?.emailVerified) && adminTokenVerified;
   const isBootstrapAdmin =
     adminHasVerifiedEmail && adminNormalizedEmail === ADMIN_BOOTSTRAP_EMAIL;
-  const isAdmin = isBootstrapAdmin || isAdminDoc;
-  const needsAdminEmailVerification =
-    Boolean(adminUser) &&
-    adminNormalizedEmail === ADMIN_BOOTSTRAP_EMAIL &&
-    !adminHasVerifiedEmail;
+  const isAdmin = isBootstrapAdmin || (adminHasVerifiedEmail && isAdminDoc);
+  const needsAdminEmailVerification = Boolean(adminUser) && !adminHasVerifiedEmail;
 
   const upsertPhoneLoginAlias = async (
     uid: string,
     rawPhone: string,
     realEmail: string,
     password: string,
+    targetDb = db,
   ) => {
     const normalizedPhone = normalizeBdPhone(rawPhone);
     const cleanEmail = realEmail.trim().toLowerCase();
@@ -396,7 +468,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       password,
       cleanEmail,
     );
-    await setDoc(doc(db, 'phoneLoginAliases', aliasId), {
+    await setDoc(doc(targetDb, 'phoneLoginAliases', aliasId), {
       uid,
       ciphertext,
       iv,
@@ -645,6 +717,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
   const syncAdminSession = async (targetUser: User | null) => {
     setIsAdminDoc(false);
+    setAdminRecord(null);
+    setMyAdminRequest(null);
     setAdminTokenVerified(false);
 
     if (!targetUser) {
@@ -676,12 +750,70 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     setAdminTokenVerified(claimVerified);
     setAdminUser(current);
 
+    const currentEmail = current.email?.trim().toLowerCase() ?? '';
+    const pendingProfile = readPendingAdminProfile(current.uid);
+    if (
+      pendingProfile &&
+      currentEmail &&
+      currentEmail !== ADMIN_BOOTSTRAP_EMAIL &&
+      !isStudentPhoneEmail(currentEmail)
+    ) {
+      try {
+        const reqRef = doc(adminDb, 'adminRequests', current.uid);
+        const reqSnap = await getDoc(reqRef);
+        if (!reqSnap.exists()) {
+          await setDoc(reqRef, {
+            uid: current.uid,
+            email: currentEmail,
+            displayName: pendingProfile.displayName.trim().slice(0, 100),
+            phone: pendingProfile.phone,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        clearPendingAdminProfile();
+      } catch {
+        // Retry on next session sync
+      }
+    }
+
     if (claimVerified) {
       try {
         const adminSnap = await getDoc(doc(adminDb, 'admins', current.uid));
-        setIsAdminDoc(adminSnap.exists());
+        if (adminSnap.exists()) {
+          setIsAdminDoc(true);
+          setAdminRecord(adminSnap.data() as AdminUser);
+        } else if (currentEmail === ADMIN_BOOTSTRAP_EMAIL) {
+          const bootName =
+            pendingProfile?.displayName?.trim() ||
+            current.displayName?.trim() ||
+            'Azmayen Wadif';
+          const bootPayload: Record<string, unknown> = {
+            uid: current.uid,
+            email: currentEmail,
+            displayName: bootName.slice(0, 100),
+            approvedByUid: current.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          if (pendingProfile?.phone) {
+            bootPayload.phone = pendingProfile.phone;
+          }
+          try {
+            await setDoc(doc(adminDb, 'admins', current.uid), bootPayload);
+            clearPendingAdminProfile();
+            const createdSnap = await getDoc(doc(adminDb, 'admins', current.uid));
+            if (createdSnap.exists()) {
+              setAdminRecord(createdSnap.data() as AdminUser);
+            }
+          } catch {
+            // Non-fatal bootstrap doc sync
+          }
+        }
       } catch {
         setIsAdminDoc(false);
+        setAdminRecord(null);
       }
     }
 
@@ -938,6 +1070,49 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     };
   }, [authReady, enrollmentChecked, isPaidStudent]);
 
+  // 3B. Personal Admin Status Listeners (live approval sync for registered admins)
+  useEffect(() => {
+    if (!adminAuthReady || !adminUser) {
+      setMyAdminRequest(null);
+      setAdminRecord(null);
+      setIsAdminDoc(false);
+      return;
+    }
+
+    const unsubMyReq = onSnapshot(
+      doc(adminDb, 'adminRequests', adminUser.uid),
+      (snap) => {
+        setMyAdminRequest(snap.exists() ? (snap.data() as AdminRequest) : null);
+      },
+      () => {
+        // Ignore transient permission errors before verification
+      },
+    );
+
+    const unsubMyAdmin = onSnapshot(
+      doc(adminDb, 'admins', adminUser.uid),
+      (snap) => {
+        if (snap.exists()) {
+          setAdminRecord(snap.data() as AdminUser);
+          if (adminHasVerifiedEmail) {
+            setIsAdminDoc(true);
+          }
+        } else {
+          setAdminRecord(null);
+          setIsAdminDoc(false);
+        }
+      },
+      () => {
+        // Ignore transient errors
+      },
+    );
+
+    return () => {
+      unsubMyReq();
+      unsubMyAdmin();
+    };
+  }, [adminAuthReady, adminUser, adminHasVerifiedEmail]);
+
   // 4. Admin Studio Listeners (on isolated adminDb)
   useEffect(() => {
     if (!adminAuthReady || !isAdmin) {
@@ -946,6 +1121,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       setAllResults([]);
       setAdminClasses([]);
       setAdminNotices([]);
+      setAllAdmins([]);
+      setAllAdminRequests([]);
       return;
     }
 
@@ -1019,14 +1196,43 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       },
     );
 
+    const unsubAllAdmins = onSnapshot(
+      query(collection(adminDb, 'admins'), orderBy('createdAt', 'asc')),
+      (snap) => {
+        setAllAdmins(snap.docs.map((d) => d.data() as AdminUser));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'admins', adminAuth.currentUser);
+      },
+    );
+
+    const unsubAllAdminRequests = isBootstrapAdmin
+      ? onSnapshot(
+          query(collection(adminDb, 'adminRequests'), orderBy('createdAt', 'desc')),
+          (snap) => {
+            setAllAdminRequests(snap.docs.map((d) => d.data() as AdminRequest));
+          },
+          (error) => {
+            handleFirestoreError(
+              error,
+              OperationType.LIST,
+              'adminRequests',
+              adminAuth.currentUser,
+            );
+          },
+        )
+      : () => {};
+
     return () => {
       unsubEnrollments();
       unsubRequests();
       unsubResults();
       unsubAdminClasses();
       unsubAdminNotices();
+      unsubAllAdmins();
+      unsubAllAdminRequests();
     };
-  }, [adminAuthReady, isAdmin]);
+  }, [adminAuthReady, isAdmin, isBootstrapAdmin]);
 
   const clearAuthFeedback = () => {
     setAuthError(null);
@@ -1038,6 +1244,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const clearAdminAuthFeedback = () => {
     setAdminAuthError(null);
     setAdminNeedsEmailProviderEnable(false);
+    setAdminExistingEmailConflict(null);
   };
 
   const signInWithGoogle = async () => {
@@ -1071,6 +1278,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     college?: string;
   }) => {
     clearAuthFeedback();
+    const cleanName = input.studentName?.trim() ?? '';
+    if (cleanName.length < 2) {
+      setAuthError('তোমার পুরো নাম কমপক্ষে ২ অক্ষরের হতে হবে।');
+      throw new Error('Invalid name');
+    }
     const normalizedPhone = normalizeBdPhone(input.phone);
     if (!normalizedPhone) {
       setAuthError('সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।');
@@ -1095,7 +1307,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       writePendingStudentProfile({
         uid: cred.user.uid,
         email: cleanEmail,
-        studentName: input.studentName.trim().slice(0, 100),
+        studentName: cleanName.slice(0, 100),
         phone: normalizedPhone,
         college: input.college?.trim().slice(0, 120),
       });
@@ -1105,7 +1317,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         // Best-effort encrypted alias write; refreshed on login
       }
       await updateProfile(cred.user, {
-        displayName: input.studentName.trim().slice(0, 100),
+        displayName: cleanName.slice(0, 100),
       });
       await sendEmailVerification(cred.user);
     } catch (error) {
@@ -1445,10 +1657,86 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginAdminWithEmailPassword = async (email: string, password: string) => {
+  const loginAdminWithIdentifier = async (identifier: string, password: string) => {
     clearAdminAuthFeedback();
+    const trimmed = identifier.trim();
+    let targetEmail = '';
+    let loginPhone: string | null = null;
+
+    if (trimmed.includes('@')) {
+      const lowered = trimmed.toLowerCase();
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(lowered) || isStudentPhoneEmail(lowered)) {
+        setAdminAuthError('সঠিক Admin Gmail অথবা ১১ ডিজিটের মোবাইল নাম্বার দিন।');
+        throw new Error('Invalid admin identifier');
+      }
+      targetEmail = lowered;
+    } else {
+      const normalizedPhone = normalizeBdPhone(trimmed);
+      if (!normalizedPhone) {
+        setAdminAuthError('সঠিক Admin Gmail অথবা ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।');
+        throw new Error('Invalid admin phone');
+      }
+      loginPhone = normalizedPhone;
+      try {
+        const aliasId = await derivePhoneAliasId(normalizedPhone);
+        const aliasSnap = await getDoc(doc(adminDb, 'phoneLoginAliases', aliasId));
+        if (!aliasSnap.exists()) {
+          setAdminAuthError(
+            'এই মোবাইল নাম্বারের কোনো অ্যাডমিন একাউন্ট পাওয়া যায়নি। নতুন অ্যাডমিন হলে "অ্যাডমিন রেজিস্ট্রেশন" ট্যাব থেকে রেজিস্ট্রেশন করুন অথবা Gmail দিয়ে লগইন করুন।',
+          );
+          throw new Error('Admin phone alias not found');
+        }
+        const aliasData = aliasSnap.data() as { ciphertext?: unknown; iv?: unknown };
+        if (typeof aliasData.ciphertext === 'string' && typeof aliasData.iv === 'string') {
+          const decrypted = await decryptEmailFromPhoneAlias(
+            normalizedPhone,
+            password,
+            aliasData.ciphertext,
+            aliasData.iv,
+          );
+          if (!decrypted) {
+            setAdminAuthError(
+              'পাসওয়ার্ড সঠিক নয়। সম্প্রতি Gmail দিয়ে নতুন পাসওয়ার্ড সেট করলে প্রথমে Gmail + পাসওয়ার্ড দিয়ে লগইন করুন।',
+            );
+            throw new Error('Admin phone alias decryption failed');
+          }
+          targetEmail = decrypted;
+        }
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          (err.message === 'Admin phone alias not found' ||
+            err.message === 'Admin phone alias decryption failed')
+        ) {
+          throw err;
+        }
+        setAdminAuthError('মোবাইল নাম্বার যাচাই করা যায়নি। Gmail দিয়ে লগইন করুন।');
+        throw err;
+      }
+    }
+
     try {
-      const cred = await signInWithEmailAndPassword(adminAuth, email.trim(), password);
+      const cred = await signInWithEmailAndPassword(adminAuth, targetEmail, password);
+      try {
+        let knownPhone = loginPhone ?? '';
+        if (!knownPhone) {
+          const [reqSnap, admSnap] = await Promise.all([
+            getDoc(doc(adminDb, 'adminRequests', cred.user.uid)),
+            getDoc(doc(adminDb, 'admins', cred.user.uid)),
+          ]);
+          if (admSnap.exists()) {
+            knownPhone = (admSnap.data() as AdminUser).phone ?? '';
+          }
+          if (!knownPhone && reqSnap.exists()) {
+            knownPhone = (reqSnap.data() as AdminRequest).phone ?? '';
+          }
+        }
+        if (knownPhone) {
+          await upsertPhoneLoginAlias(cred.user.uid, knownPhone, targetEmail, password, adminDb);
+        }
+      } catch {
+        // Non-fatal alias sync
+      }
       if (!cred.user.emailVerified) {
         try {
           await sendEmailVerification(cred.user);
@@ -1464,15 +1752,155 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const registerAdminWithEmailPassword = async (email: string, password: string) => {
+  const registerAdminAccount = async (input: {
+    displayName: string;
+    phone: string;
+    email: string;
+    password: string;
+  }) => {
     clearAdminAuthFeedback();
-    if (email.trim().toLowerCase() !== ADMIN_BOOTSTRAP_EMAIL) {
-      setAdminAuthError('কেবল অনুমোদিত Admin Gmail দিয়ে সেটআপ করা যাবে।');
-      throw new Error('Invalid admin email');
+    const cleanName = input.displayName?.trim() ?? '';
+    if (cleanName.length < 2) {
+      setAdminAuthError('আপনার পুরো নাম কমপক্ষে ২ অক্ষরের হতে হবে।');
+      throw new Error('Invalid admin name');
+    }
+    const normalizedPhone = normalizeBdPhone(input.phone);
+    if (!normalizedPhone) {
+      setAdminAuthError('সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।');
+      throw new Error('Invalid admin phone');
+    }
+    const cleanEmail = input.email.trim().toLowerCase();
+    if (
+      !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail) ||
+      isStudentPhoneEmail(cleanEmail)
+    ) {
+      setAdminAuthError('সঠিক ও সচল Gmail ঠিকানা দিন।');
+      throw new Error('Invalid admin Gmail');
+    }
+    if (input.password.length < 6) {
+      setAdminAuthError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      throw new Error('Weak password');
+    }
+
+    try {
+      const cred = await createUserWithEmailAndPassword(adminAuth, cleanEmail, input.password);
+      writePendingAdminProfile({
+        uid: cred.user.uid,
+        email: cleanEmail,
+        displayName: cleanName.slice(0, 100),
+        phone: normalizedPhone,
+      });
+      await updateProfile(cred.user, {
+        displayName: cleanName.slice(0, 100),
+      });
+      try {
+        await upsertPhoneLoginAlias(
+          cred.user.uid,
+          normalizedPhone,
+          cleanEmail,
+          input.password,
+          adminDb,
+        );
+      } catch {
+        // Best-effort encrypted alias write
+      }
+      if (cleanEmail !== ADMIN_BOOTSTRAP_EMAIL) {
+        try {
+          await setDoc(doc(adminDb, 'adminRequests', cred.user.uid), {
+            uid: cred.user.uid,
+            email: cleanEmail,
+            displayName: cleanName.slice(0, 100),
+            phone: normalizedPhone,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          clearPendingAdminProfile();
+        } catch {
+          // Will retry in syncAdminSession
+        }
+      }
+      await sendEmailVerification(cred.user);
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/email-already-in-use') {
+        setAdminExistingEmailConflict(cleanEmail);
+        setAdminAuthError(
+          'এই Gmail দিয়ে আগেই Firebase একাউন্ট তৈরি আছে (যেমন আগে Google দিয়ে লগইন করেছিলেন)। নিচের বাটন থেকে নতুন পাসওয়ার্ড সেট করার লিংক পাঠান অথবা Google দিয়ে লগইন করে ভেতরে থেকে পাসওয়ার্ড সেট করুন।',
+        );
+        throw error;
+      }
+      const formatted = formatAuthError(error);
+      setAdminAuthError(formatted.message);
+      setAdminNeedsEmailProviderEnable(formatted.needsProviderEnable);
+      throw error;
+    }
+  };
+
+  const submitAdminAccessRequest = async (input: { displayName: string; phone: string }) => {
+    clearAdminAuthFeedback();
+    const current = adminAuth.currentUser;
+    const cleanEmail = current?.email?.trim().toLowerCase() ?? '';
+    if (!current || !cleanEmail || isStudentPhoneEmail(cleanEmail)) {
+      setAdminAuthError('প্রথমে আপনার আসল Gmail দিয়ে অ্যাডমিন প্যানেলে সাইন-ইন করুন।');
+      throw new Error('Admin auth required');
+    }
+    const cleanName = input.displayName.trim().slice(0, 100);
+    if (cleanName.length < 2) {
+      setAdminAuthError('আপনার পুরো নাম কমপক্ষে ২ অক্ষরের হতে হবে।');
+      throw new Error('Invalid name');
+    }
+    const normalizedPhone = normalizeBdPhone(input.phone);
+    if (!normalizedPhone) {
+      setAdminAuthError('সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01712345678)।');
+      throw new Error('Invalid phone');
     }
     try {
-      const cred = await createUserWithEmailAndPassword(adminAuth, email.trim(), password);
-      await sendEmailVerification(cred.user);
+      await updateProfile(current, { displayName: cleanName });
+    } catch {
+      // Non-fatal profile name update
+    }
+    const path = `adminRequests/${current.uid}`;
+    try {
+      const reqRef = doc(adminDb, 'adminRequests', current.uid);
+      const snap = await getDoc(reqRef);
+      if (snap.exists()) {
+        await updateDoc(reqRef, {
+          displayName: cleanName,
+          phone: normalizedPhone,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(reqRef, {
+          uid: current.uid,
+          email: cleanEmail,
+          displayName: cleanName,
+          phone: normalizedPhone,
+          status: 'pending',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path, adminAuth.currentUser);
+    }
+  };
+
+  const sendAdminPasswordReset = async (email: string) => {
+    clearAdminAuthFeedback();
+    const cleanEmail = email.trim().toLowerCase();
+    if (
+      !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail) ||
+      isStudentPhoneEmail(cleanEmail)
+    ) {
+      setAdminAuthError('পাসওয়ার্ড সেট বা রিসেট করার জন্য আপনার আসল Admin Gmail লিখুন।');
+      throw new Error('Invalid admin reset email');
+    }
+    try {
+      await sendPasswordResetEmail(adminAuth, cleanEmail);
     } catch (error) {
       const formatted = formatAuthError(error);
       setAdminAuthError(formatted.message);
@@ -1481,22 +1909,117 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const linkAdminPassword = async (password: string) => {
+  const linkAdminPassword = async (password: string, currentPassword?: string) => {
     clearAdminAuthFeedback();
-    if (!adminUser || !adminUser.email) {
-      throw new Error('Sign in with Google first to link a password.');
+    const current = adminAuth.currentUser ?? adminUser;
+    if (!current || !current.email) {
+      throw new Error('প্রথমে আপনার Admin একাউন্টে লগইন করুন।');
     }
     if (password.length < 6) {
-      throw new Error('Password must be at least 6 characters.');
+      throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
     }
+    const hasPassProvider = current.providerData?.some((p) => p.providerId === 'password');
     try {
-      const credential = EmailAuthProvider.credential(adminUser.email, password);
-      await linkWithCredential(adminUser, credential);
+      if (hasPassProvider) {
+        if (currentPassword) {
+          const cred = EmailAuthProvider.credential(current.email, currentPassword);
+          await reauthenticateWithCredential(current, cred);
+        }
+        await updatePassword(current, password);
+      } else {
+        const credential = EmailAuthProvider.credential(current.email, password);
+        await linkWithCredential(current, credential);
+      }
+      const phoneForAlias = adminRecord?.phone ?? myAdminRequest?.phone ?? '';
+      if (phoneForAlias) {
+        try {
+          await upsertPhoneLoginAlias(
+            current.uid,
+            phoneForAlias,
+            current.email,
+            password,
+            adminDb,
+          );
+        } catch {
+          // Non-fatal alias update
+        }
+      }
     } catch (error) {
       const formatted = formatAuthError(error);
       setAdminAuthError(formatted.message);
       setAdminNeedsEmailProviderEnable(formatted.needsProviderEnable);
       throw error;
+    }
+  };
+
+  const resolveAdminRequest = async (
+    request: AdminRequest,
+    decision: 'approved' | 'rejected',
+  ) => {
+    if (!adminUser || !isBootstrapAdmin) {
+      throw new Error('কেবল প্রধান অ্যাডমিন (Azmayen Wadif) অন্য অ্যাডমিনদের অনুমোদন দিতে পারবেন।');
+    }
+    const batch = writeBatch(adminDb);
+    const now = serverTimestamp();
+
+    batch.update(doc(adminDb, 'adminRequests', request.uid), {
+      status: decision,
+      reviewedByUid: adminUser.uid,
+      updatedAt: now,
+    });
+
+    if (decision === 'approved') {
+      batch.set(doc(adminDb, 'admins', request.uid), {
+        uid: request.uid,
+        email: request.email.trim().toLowerCase(),
+        displayName: request.displayName.trim().slice(0, 100),
+        phone: request.phone.trim().slice(0, 24),
+        approvedByUid: adminUser.uid,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } else {
+      batch.delete(doc(adminDb, 'admins', request.uid));
+    }
+
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.WRITE,
+        `adminRequests/${request.uid}`,
+        adminAuth.currentUser,
+      );
+    }
+  };
+
+  const revokeAdminAccess = async (targetAdmin: AdminUser) => {
+    if (!adminUser || !isBootstrapAdmin) {
+      throw new Error('কেবল প্রধান অ্যাডমিন (Azmayen Wadif) অ্যাডমিন অ্যাক্সেস বাতিল করতে পারবেন।');
+    }
+    if (targetAdmin.email.trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL) {
+      throw new Error('প্রধান অ্যাডমিনের অ্যাক্সেস বাতিল করা যাবে না।');
+    }
+    try {
+      const batch = writeBatch(adminDb);
+      batch.delete(doc(adminDb, 'admins', targetAdmin.uid));
+      const reqSnap = await getDoc(doc(adminDb, 'adminRequests', targetAdmin.uid));
+      if (reqSnap.exists()) {
+        batch.update(doc(adminDb, 'adminRequests', targetAdmin.uid), {
+          status: 'rejected',
+          reviewedByUid: adminUser.uid,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `admins/${targetAdmin.uid}`,
+        adminAuth.currentUser,
+      );
     }
   };
 
@@ -2380,14 +2903,24 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       adminUser,
       adminAuthReady,
       isAdmin,
+      isBootstrapAdmin,
+      adminRecord,
+      myAdminRequest,
+      allAdmins,
+      allAdminRequests,
       needsAdminEmailVerification,
       adminAuthError,
       adminNeedsEmailProviderEnable,
+      adminExistingEmailConflict,
       clearAdminAuthFeedback,
       signInAdminWithGoogle,
-      loginAdminWithEmailPassword,
-      registerAdminWithEmailPassword,
+      loginAdminWithIdentifier,
+      registerAdminAccount,
+      submitAdminAccessRequest,
+      sendAdminPasswordReset,
       linkAdminPassword,
+      resolveAdminRequest,
+      revokeAdminAccess,
       resendAdminVerification,
       refreshVerifiedSession,
       logoutAdmin,
@@ -2437,9 +2970,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       adminAuthReady,
       adminTokenVerified,
       isAdmin,
+      isBootstrapAdmin,
+      adminRecord,
+      myAdminRequest,
+      allAdmins,
+      allAdminRequests,
       needsAdminEmailVerification,
       adminAuthError,
       adminNeedsEmailProviderEnable,
+      adminExistingEmailConflict,
       adminClasses,
       adminNotices,
       allEnrollments,

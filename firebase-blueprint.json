@@ -2,7 +2,7 @@
   "entities": {
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Instructor or administrator UID granted full platform management privileges.",
+      "description": "Instructor or administrator UID granted platform management privileges after bootstrap admin approval.",
       "type": "object",
       "properties": {
         "uid": {
@@ -21,12 +21,74 @@
           "minLength": 1,
           "maxLength": 100
         },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "approvedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
       },
       "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "AdminRequest": {
+      "title": "AdminRequest",
+      "description": "Admin panel registration request submitted with name, mobile number, and Gmail awaiting owner approval.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 24
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "phone", "status", "createdAt", "updatedAt"]
     },
     "Enrollment": {
       "title": "Enrollment",
@@ -531,6 +593,10 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin UIDs allowed to manage classes, notices, and paid student enrollments."
+    },
+    "/adminRequests/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRequest" },
+      "description": "Pending and reviewed admin panel registration requests awaiting owner approval."
     },
     "/enrollments/{emailKey}": {
       "schema": { "$ref": "#/entities/Enrollment" },

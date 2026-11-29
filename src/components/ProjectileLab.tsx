@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import {
   CapillaryRiseLab,
   DopplerEffectLab,
@@ -121,10 +122,28 @@ const LAB_CHAPTERS: LabChapterSpec[] = [
   },
 ];
 
-export function ProjectileLab() {
-  const [activeChapter, setActiveChapter] = useState<number>(3);
-  const [activeSubLab, setActiveSubLab] = useState<string>('projectile');
-  const [ch3Preset, setCh3Preset] = useState<'default' | 'neymar'>('default');
+export interface LabPageProps {
+  initialTarget?: { chapter: number; preset?: 'default' | 'neymar'; seq: number } | null;
+  onBackHome?: () => void;
+}
+
+export function ProjectileLab({ initialTarget, onBackHome }: LabPageProps) {
+  const [activeChapter, setActiveChapter] = useState<number>(initialTarget?.chapter ?? 3);
+  const [activeSubLab, setActiveSubLab] = useState<string>(() => {
+    const spec = LAB_CHAPTERS.find((c) => c.number === (initialTarget?.chapter ?? 3));
+    return spec?.subLabs?.[0]?.id ?? 'projectile';
+  });
+  const [ch3Preset, setCh3Preset] = useState<'default' | 'neymar'>(initialTarget?.preset ?? 'default');
+
+  useEffect(() => {
+    if (!initialTarget) return;
+    setActiveChapter(initialTarget.chapter);
+    const spec = LAB_CHAPTERS.find((c) => c.number === initialTarget.chapter);
+    if (spec?.subLabs && spec.subLabs.length > 0) {
+      setActiveSubLab(spec.subLabs[0].id);
+    }
+    setCh3Preset(initialTarget.preset ?? 'default');
+  }, [initialTarget?.seq, initialTarget?.chapter, initialTarget?.preset]);
 
   useEffect(() => {
     const handler = (ev: Event) => {
@@ -147,82 +166,95 @@ export function ProjectileLab() {
   const current = LAB_CHAPTERS.find((c) => c.number === activeChapter) ?? LAB_CHAPTERS[2];
 
   return (
-    <section id="physics-lab" className="py-14 sm:py-20 border-t border-[#262B36] bg-[#111318]">
-      <div className="max-w-[1200px] mx-auto px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-8">
-          <div>
-            <p className="text-xs font-medium text-pink-300 tracking-wide mb-2">
-              ওয়াসিম স্যার ফিজিক্স অবজারভেটরি ল্যাব
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-100 text-balance">
-              {current.title}
-            </h2>
-          </div>
-          <p className="text-sm text-slate-300 max-w-md">{current.subtitle}</p>
-        </div>
+    <main className="min-h-[calc(100vh-140px)] bg-[#160E14] bg-[radial-gradient(ellipse_75%_40%_at_50%_0%,rgba(251,113,133,0.095),transparent_72%)]">
+      <section id="physics-lab" className="py-10 sm:py-16">
+        <div className="max-w-[1200px] mx-auto px-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7 sm:mb-8">
+            <div>
+              <p className="text-xs font-medium text-rose-300 tracking-wide mb-2">
+                ওয়াসিম স্যার ফিজিক্স অবজারভেটরি ল্যাব · ১০ অধ্যায়ের সিমুলেশন
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-rose-50 text-balance">
+                {current.title}
+              </h1>
+              <p className="text-sm text-rose-100/75 max-w-2xl mt-2">{current.subtitle}</p>
+            </div>
 
-        {/* Chapter Selection Bar */}
-        <div
-          role="tablist"
-          aria-label="পদার্থবিজ্ঞান ১ম পত্রের ১০টি অধ্যায়ের ল্যাব"
-          className="flex lg:grid lg:grid-cols-5 gap-2 overflow-x-auto pb-2 lg:pb-0 mb-4"
-        >
-          {LAB_CHAPTERS.map((chap) => {
-            const isActive = chap.number === activeChapter;
-            return (
+            {onBackHome && (
               <button
-                key={chap.number}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActiveChapter(chap.number);
-                  if (chap.number !== 3) setCh3Preset('default');
-                  if (chap.subLabs && chap.subLabs.length > 0) {
-                    setActiveSubLab(chap.subLabs[0].id);
-                  }
-                }}
-                className={`flex items-center gap-2 px-3 py-2.5 text-left text-xs rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 lg:shrink ${
-                  isActive
-                    ? 'bg-purple-500 border-purple-400 text-white font-semibold'
-                    : 'bg-[#181C24] border-[#262B36] text-slate-300 hover:border-purple-400/60 hover:text-white'
-                }`}
+                onClick={onBackHome}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-100 bg-[#1F151C] border border-[#3D2535] hover:border-rose-400/70 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto cursor-pointer"
               >
-                <span className={`font-mono tabular-nums shrink-0 ${isActive ? 'text-pink-100 font-bold' : 'text-pink-300'}`}>
-                  অধ্যায় {chap.number}:
-                </span>
-                <span className="truncate">{chap.shortLabel}</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>হোমপেজ</span>
               </button>
-            );
-          })}
-        </div>
+            )}
+          </div>
 
-        {/* Sub-Lab Concept Tabs if applicable */}
-        {current.subLabs && current.subLabs.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-4 bg-[#181C24] p-1.5 rounded-lg border border-[#262B36]">
-            <span className="text-xs text-slate-400 px-2 font-medium shrink-0">কনসেপ্ট সিলেক্টর:</span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {current.subLabs.map((sub) => (
+          {/* Chapter Selection Bar */}
+          <div
+            role="tablist"
+            aria-label="পদার্থবিজ্ঞান ১ম পত্রের ১০টি অধ্যায়ের ল্যাব"
+            className="flex lg:grid lg:grid-cols-5 gap-2 overflow-x-auto pb-2 lg:pb-0 mb-4"
+          >
+            {LAB_CHAPTERS.map((chap) => {
+              const isActive = chap.number === activeChapter;
+              return (
                 <button
-                  key={sub.id}
+                  key={chap.number}
                   type="button"
-                  onClick={() => setActiveSubLab(sub.id)}
-                  className={`px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    activeSubLab === sub.id
-                      ? 'bg-sky-400 text-[#0C0E13] font-semibold shadow-sm'
-                      : 'text-slate-300 hover:text-white bg-[#111318]'
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setActiveChapter(chap.number);
+                    if (chap.number !== 3) setCh3Preset('default');
+                    if (chap.subLabs && chap.subLabs.length > 0) {
+                      setActiveSubLab(chap.subLabs[0].id);
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-3 py-2.5 text-left text-xs rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 lg:shrink ${
+                    isActive
+                      ? 'bg-rose-400 border-rose-300 text-[#160E14] font-semibold'
+                      : 'bg-[#1F151C] border-[#3D2535] text-rose-100/85 hover:border-rose-400/60 hover:text-white'
                   }`}
                 >
-                  {sub.label}
+                  <span className={`font-mono tabular-nums shrink-0 ${isActive ? 'text-[#160E14] font-bold' : 'text-rose-300'}`}>
+                    অধ্যায় {chap.number}:
+                  </span>
+                  <span className="truncate">{chap.shortLabel}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
 
-        {renderChapterLab(activeChapter, activeSubLab, ch3Preset)}
-      </div>
-    </section>
+          {/* Sub-Lab Concept Tabs if applicable */}
+          {current.subLabs && current.subLabs.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-4 bg-[#1F151C] p-1.5 rounded-lg border border-[#3D2535]">
+              <span className="text-xs text-rose-200/75 px-2 font-medium shrink-0">কনসেপ্ট সিলেক্টর:</span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {current.subLabs.map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setActiveSubLab(sub.id)}
+                    className={`px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      activeSubLab === sub.id
+                        ? 'bg-rose-400 text-[#160E14] font-semibold shadow-sm'
+                        : 'text-rose-100/85 hover:text-white bg-[#160E14]'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {renderChapterLab(activeChapter, activeSubLab, ch3Preset)}
+        </div>
+      </section>
+    </main>
   );
 }
 

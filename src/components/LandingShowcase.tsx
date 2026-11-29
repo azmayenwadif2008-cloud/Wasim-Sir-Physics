@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDown,
   ArrowRight,
+  Atom,
+  Award,
   Bell,
   BookOpen,
-  ExternalLink,
-  Lock,
-  MessageCircle,
-  Phone,
-  Play,
+  Images,
 } from 'lucide-react';
-import { HSC28_PHYSICS_CHAPTERS } from '../data/hsc28Curriculum';
 import { usePortal } from '../context/PortalContext';
-import { CampusGallery } from './CampusGallery';
-import { NoticeMediaViewer } from './NoticeMediaViewer';
-import { ProjectileLab } from './ProjectileLab';
 import { ResilientImage } from './ResilientImage';
+
+export type ShowcasePageId =
+  | 'home'
+  | 'instructor'
+  | 'campus-gallery'
+  | 'notices'
+  | 'curriculum'
+  | 'physics-lab';
 
 interface LandingShowcaseProps {
   onOpenPortal: (preselectClassId?: string, role?: 'student' | 'admin') => void;
+  onOpenPage: (page: ShowcasePageId, options?: { galleryItemId?: string }) => void;
 }
 
 const HERO_HIGHLIGHTS = [
@@ -45,10 +47,81 @@ const HERO_HIGHLIGHTS = [
   },
 ];
 
-export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
-  const { isAdmin, isPaidStudent, classes, notices } = usePortal();
-  const [chapterFilter, setChapterFilter] = useState<'all' | 'Mechanics' | 'Waves & Matter'>('all');
-  const [showAllChapters, setShowAllChapters] = useState(false);
+const SECTION_PAGES: {
+  id: Exclude<ShowcasePageId, 'home'>;
+  title: string;
+  kicker: string;
+  summary: string;
+  icon: typeof Award;
+  cardClass: string;
+  titleClass: string;
+  kickerClass: string;
+  ctaLabel: string;
+}[] = [
+  {
+    id: 'instructor',
+    title: 'ইন্সট্রাক্টর ও যোগাযোগ',
+    kicker: 'আম্বার গোল্ড · পরিচিতি',
+    summary: 'ওয়াসিম সারফারাজের একাডেমিক পরিচিতি, সরাসরি কল/WhatsApp ও হেল্পলাইন।',
+    icon: Award,
+    cardClass:
+      'bg-[#1C1810] border-[#382E1B] hover:border-amber-400/80',
+    titleClass: 'text-amber-50',
+    kickerClass: 'text-amber-300',
+    ctaLabel: 'ইন্সট্রাক্টর পেজ দেখো',
+  },
+  {
+    id: 'campus-gallery',
+    title: 'ক্যাম্পাস গ্যালারি (১২টি ছবি)',
+    kicker: 'স্কাই সায়ান · আর্কাইভ',
+    summary: 'চকবাজার ক্লাসরুম, ৪কে স্মার্টবোর্ড ও মেধাবী সংবর্ধনার পূর্ণ স্ক্রিন ফটো কনসোল।',
+    icon: Images,
+    cardClass:
+      'bg-[#121B26] border-[#213145] hover:border-sky-400/80',
+    titleClass: 'text-sky-50',
+    kickerClass: 'text-sky-300',
+    ctaLabel: 'গ্যালারি পেজ খোলো',
+  },
+  {
+    id: 'notices',
+    title: 'একাডেমিক নোটিশ বোর্ড',
+    kicker: 'এমেরাল্ড মিন্ট · ঘোষণা',
+    summary: 'সকল ব্যাচের রুটিন, পরীক্ষা, ক্লাস আপডেট ও গুরুত্বপূর্ণ নোটিশ আলাদা ফিল্টারে।',
+    icon: Bell,
+    cardClass:
+      'bg-[#121F1A] border-[#1E362C] hover:border-emerald-400/80',
+    titleClass: 'text-emerald-50',
+    kickerClass: 'text-emerald-300',
+    ctaLabel: 'নোটিশ পেজে যাও',
+  },
+  {
+    id: 'curriculum',
+    title: 'পাঠ্যক্রম ও ১০টি অধ্যায়',
+    kicker: 'রয়্যাল ভায়োলেট · সিলেবাস',
+    summary: 'এইচএসসি পদার্থবিজ্ঞান ১ম পত্রের ১০টি অধ্যায়ের লেজার ও প্রকাশিত ক্লাস।',
+    icon: BookOpen,
+    cardClass:
+      'bg-[#181426] border-[#2E2547] hover:border-violet-400/80',
+    titleClass: 'text-violet-50',
+    kickerClass: 'text-violet-300',
+    ctaLabel: 'পাঠ্যক্রম পেজ দেখো',
+  },
+  {
+    id: 'physics-lab',
+    title: 'ইন্টারঅ্যাক্টিভ ফিজিক্স ল্যাব',
+    kicker: 'রোজ কোরাল · সিমুলেশন',
+    summary: '১০টি অধ্যায়ের ভার্নিয়ার, ভেক্টর, প্রক্ষেপক, দোলক ও আদর্শ গ্যাস সিমুলেটর।',
+    icon: Atom,
+    cardClass:
+      'bg-[#1F151C] border-[#3D2535] hover:border-rose-400/80',
+    titleClass: 'text-rose-50',
+    kickerClass: 'text-rose-300',
+    ctaLabel: 'ফিজিক্স ল্যাব খোলো',
+  },
+];
+
+export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcaseProps) {
+  const { isPaidStudent } = usePortal();
   const [heroCrowdAlt, setHeroCrowdAlt] = useState(false);
 
   useEffect(() => {
@@ -61,36 +134,11 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const filteredChapters = HSC28_PHYSICS_CHAPTERS.filter((ch) =>
-    chapterFilter === 'all' ? true : ch.group === chapterFilter,
-  );
-  const visibleChapters =
-    chapterFilter === 'all' && !showAllChapters ? filteredChapters.slice(0, 5) : filteredChapters;
-
-  const previewClasses = classes.slice(0, 4);
-  const displayNotices = notices.slice(0, 5);
-
-  const formatDate = (ts?: { toDate?: () => Date }) => {
-    if (!ts?.toDate) return 'সাম্প্রতিক';
-    return ts.toDate().toLocaleDateString('bn-BD', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  };
-
-  const categoryLabel = (cat: string) => {
-    if (cat === 'Routine') return 'রুটিন';
-    if (cat === 'Exam') return 'পরীক্ষা';
-    if (cat === 'Class Update') return 'ক্লাস আপডেট';
-    return 'সাধারণ নোটিশ';
-  };
-
   return (
-    <main>
+    <main className="observatory-grid-bg min-h-[calc(100vh-140px)]">
       {/* Hero Section */}
-      <section className="observatory-grid-bg border-b border-[#262B36]">
-        <div className="max-w-[1200px] mx-auto px-6 py-14 lg:py-18">
+      <section className="border-b border-[#262B36]">
+        <div className="max-w-[1200px] mx-auto px-6 py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-stretch">
             {/* Left Copy */}
             <div className="lg:col-span-6 flex flex-col justify-between py-2">
@@ -125,13 +173,14 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
-                  <a
-                    href="#campus-gallery"
-                    className="inline-flex items-center gap-2 px-4 py-3.5 text-sm font-medium text-sky-300 hover:text-sky-200 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                  <button
+                    type="button"
+                    onClick={() => onOpenPage('campus-gallery')}
+                    className="inline-flex items-center gap-2 px-4 py-3.5 text-sm font-medium text-sky-300 hover:text-sky-200 hover:underline underline-offset-4 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <span>১২টি দৃশ্যপট দেখো</span>
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </a>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
 
@@ -146,16 +195,14 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
 
             {/* Right Architectural Visual Collage: Packed Hall + Integrated Trio */}
             <div className="lg:col-span-6 flex flex-col gap-3">
-              <a
-                href="#campus-gallery"
+              <button
+                type="button"
                 onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent('select-gallery-item', {
-                      detail: heroCrowdAlt ? 'sigma-hall' : 'auditorium-wide',
-                    }),
-                  )
+                  onOpenPage('campus-gallery', {
+                    galleryItemId: heroCrowdAlt ? 'sigma-hall' : 'auditorium-wide',
+                  })
                 }
-                className="group relative h-[225px] sm:h-[250px] rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-sky-400/80 transition-colors"
+                className="group relative text-left h-[225px] sm:h-[250px] rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-sky-400/80 transition-colors cursor-pointer"
               >
                 <ResilientImage
                   src={
@@ -175,19 +222,17 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
                     একসাথে শত শত শিক্ষার্থীর প্রাণবন্ত উপস্থিতি ও ৪কে স্মার্টবোর্ড পাঠদান।
                   </p>
                 </div>
-              </a>
+              </button>
 
               <div className="grid grid-cols-3 gap-3 flex-1 min-h-[195px] sm:min-h-[210px]">
                 {HERO_HIGHLIGHTS.map((item) => (
-                  <a
+                  <button
                     key={item.src}
-                    href="#campus-gallery"
+                    type="button"
                     onClick={() =>
-                      window.dispatchEvent(
-                        new CustomEvent('select-gallery-item', { detail: item.id }),
-                      )
+                      onOpenPage('campus-gallery', { galleryItemId: item.id })
                     }
-                    className="group relative rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-pink-400 transition-colors"
+                    className="group relative text-left rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-pink-400 transition-colors cursor-pointer"
                   >
                     <ResilientImage
                       src={item.src}
@@ -203,7 +248,7 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
                         {item.sub}
                       </p>
                     </div>
-                  </a>
+                  </button>
                 ))}
               </div>
             </div>
@@ -247,358 +292,58 @@ export function LandingShowcase({ onOpenPortal }: LandingShowcaseProps) {
         </div>
       </section>
 
-      {/* Instructor Spotlight: Wasim Sharfaraz (Immediately below Hero for mobile & desktop visibility) */}
-      <section id="instructor" className="py-10 sm:py-14 border-t border-[#262B36] bg-[#14171D]">
+      {/* Dedicated Pages Explorer Grid */}
+      <section className="py-12 sm:py-16">
         <div className="max-w-[1200px] mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden">
-            <div className="lg:col-span-5 relative min-h-[300px] sm:min-h-[340px] bg-[#0C0E13] border-b lg:border-b-0 lg:border-r border-[#262B36]">
-              <ResilientImage
-                src="/assets/aistudio/FB_IMG_1795659673722_bfb9af38.jpg"
-                alt="পদার্থবিজ্ঞান শিক্ষক ওয়াসিম সারফারাজ ও ব্যাচের শিক্ষার্থীবৃন্দ"
-                className="w-full h-full object-cover object-top"
-                fallbackLabel="Wasim Sharfaraz · Instructor"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C0E13] via-[#0C0E13]/85 to-transparent p-5 sm:p-7">
-                <p className="text-[11px] font-mono tracking-wider text-pink-300 mb-1">
-                  INSTRUCTOR · পদার্থবিজ্ঞান
-                </p>
-                <div className="font-display text-2xl font-bold text-slate-50 leading-tight">
-                  Wasim Sharfaraz
-                </div>
-                <p className="text-xs text-slate-300 mt-1">
-                  ওয়াসিম সারফারাজ · ক্যাম্পাস ডেস্কে শিক্ষার্থীদের সাথে
-                </p>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
-              <div>
-                <p className="text-xs font-medium text-[#CBD5E1] tracking-wide mb-2">
-                  কোর্স ইন্সট্রাক্টর · AimX প্ল্যাটফর্ম (Wasim Sir Physics) · মতি টাওয়ার (৫ম তলা), চকবাজার
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-100 mb-3 sm:mb-4 text-balance">
-                  ওয়াসিম সারফারাজের এইচএসসি ফিজিক্স প্ল্যাটফর্ম (HSC &apos;২৮ দিয়ে শুরু)
-                </h2>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed mb-5 sm:mb-6">
-                  AimX প্ল্যাটফর্মে <span className="text-sky-300 font-medium">Wasim Sir Physics</span> ও <span className="text-green-300 font-medium">Abdullah Sir Biology</span> এক জায়গায়। বাংলা ভার্সনের সকল HSC শিক্ষার্থীর (আপাতত HSC &apos;২৮ ব্যাচ দিয়ে যাত্রা শুরু) জন্য পদার্থবিজ্ঞানের প্রতিটি কঠিন টপিক সহজ বাংলায়, বাস্তব উদাহরণ ও চিত্রসহ ধাপে ধাপে বোঝানো হয়েছে—যাতে কলেজের শুরু থেকেই বোর্ড ও অ্যাডমিশন প্রস্তুতি শক্তিশালী হয়। ওয়াসিম স্যার: +880 1883-600827 · হেল্পলাইন: +880 1600-653568 (দুটি নাম্বারেই কল ও WhatsApp)।
-                </p>
-              </div>
-
-              <div className="pt-5 border-t border-[#262B36] space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#111318] border border-[#262B36]">
-                    <span className="text-xs font-medium text-slate-200 whitespace-nowrap">
-                      ওয়াসিম স্যার · <span className="font-mono text-slate-100">01883-600827</span>
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <a
-                        href="tel:+8801883600827"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#D8DEE9] bg-[#CBD5E1]/10 hover:bg-[#CBD5E1]/20 border border-[#CBD5E1]/30 rounded-md transition-colors whitespace-nowrap"
-                      >
-                        <Phone className="w-3 h-3 shrink-0" />
-                        <span>কল</span>
-                      </a>
-                      <a
-                        href="https://wa.me/8801883600827"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-green-300 bg-green-950/50 hover:bg-green-900/60 border border-green-800/80 rounded-md transition-colors whitespace-nowrap"
-                      >
-                        <MessageCircle className="w-3 h-3 shrink-0" />
-                        <span>WhatsApp</span>
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#111318] border border-[#262B36]">
-                    <span className="text-xs font-medium text-slate-200 whitespace-nowrap">
-                      হেল্পলাইন · <span className="font-mono text-slate-100">01600-653568</span>
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <a
-                        href="tel:+8801600653568"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#D8DEE9] bg-[#CBD5E1]/10 hover:bg-[#CBD5E1]/20 border border-[#CBD5E1]/30 rounded-md transition-colors whitespace-nowrap"
-                      >
-                        <Phone className="w-3 h-3 shrink-0" />
-                        <span>কল</span>
-                      </a>
-                      <a
-                        href="https://wa.me/8801600653568"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-green-300 bg-green-950/50 hover:bg-green-900/60 border border-green-800/80 rounded-md transition-colors whitespace-nowrap"
-                      >
-                        <MessageCircle className="w-3 h-3 shrink-0" />
-                        <span>WhatsApp</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <a
-                    href="https://www.facebook.com/share/151mRVatzWN/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-sky-300 bg-sky-950/50 hover:bg-sky-900/60 border border-sky-800/80 rounded-lg transition-colors whitespace-nowrap"
-                  >
-                    <span>Facebook Page</span>
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => onOpenPortal(undefined, 'student')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <span>
-                      {isPaidStudent
-                        ? 'ক্লাসরুমে প্রবেশ করো'
-                        : 'স্টুডেন্ট রেজিস্ট্রেশন / লগইন'}
-                    </span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 12-Photo Real Classroom, Achievers & Studio Bento Showcase */}
-      <CampusGallery />
-
-      {/* Live Notice Board */}
-      <section id="notices" className="py-14 sm:py-20 border-t border-[#262B36] bg-[#111318]">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
             <div>
-              <p className="text-xs font-medium text-green-300 tracking-wide mb-2">
-                একাডেমিক নোটিশ বোর্ড
+              <p className="text-xs font-medium text-[#CBD5E1] tracking-wide mb-1.5">
+                স্বতন্ত্র বিভাগসমূহ · প্রতিটি সেকশন আলাদা পেজে
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-100 text-balance">
-                ব্যাচের রুটিন ও পরীক্ষার জরুরি ঘোষণা
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50 text-balance">
+                প্ল্যাটফর্মের সকল পেজ ঘুরে দেখো
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => onOpenPortal()}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-pink-300 hover:text-pink-200 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap self-start md:self-auto"
-            >
-              <span>সকল ব্যাচ নোটিশ পোর্টালে দেখো</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <span className="text-xs text-slate-400">
+              যেকোনো কার্ড বা উপরের ট্যাবে ক্লিক করলে নতুন পেজ খুলবে
+            </span>
           </div>
 
-          <div className="border border-[#262B36] rounded-xl divide-y divide-[#262B36] bg-[#181C24]">
-            {displayNotices.length === 0 ? (
-              <div className="p-8 sm:p-10 text-center">
-                <Bell className="w-6 h-6 text-slate-500 mx-auto mb-3" />
-                <p className="text-sm font-medium text-slate-200 mb-1">
-                  এখনো কোনো পাবলিক নোটিশ প্রকাশিত হয়নি
-                </p>
-                <p className="text-xs text-slate-400">
-                  নতুন রুটিন বা পরীক্ষার আপডেট এখানে দেখা যাবে।
-                </p>
-              </div>
-            ) : (
-              displayNotices.map((notice) => (
-                <article key={notice.id} className="p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-2">
-                    <span className="font-semibold text-sky-300">{categoryLabel(notice.category)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{formatDate(notice.createdAt)}</span>
-                    {notice.pinned && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#CBD5E1]">গুরুত্বপূর্ণ পিন করা</span>
-                      </>
-                    )}
-                  </div>
-                  <h3 className="font-display text-lg font-semibold text-slate-100 mb-1.5">
-                    {notice.title}
-                  </h3>
-                  {notice.body && (
-                    <p className="text-sm text-slate-300 leading-relaxed max-w-3xl">
-                      {notice.body}
-                    </p>
-                  )}
-                  <NoticeMediaViewer
-                    title={notice.title}
-                    imageUrl={notice.imageUrl}
-                    videoUrl={notice.videoUrl}
-                  />
-                </article>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Curriculum & Recorded Class Preview */}
-      <section id="curriculum" className="py-14 sm:py-20 border-t border-[#262B36] bg-[#14171D]">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-            <div>
-              <p className="text-xs font-medium text-purple-300 tracking-wide mb-2">
-                এইচএসসি পদার্থবিজ্ঞান · ১ম পত্র পাঠ্যক্রম
-              </p>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-slate-100 text-balance">
-                পদার্থবিজ্ঞান প্রথম পত্রের ১০টি অধ্যায়
-              </h2>
-            </div>
-
-            {/* Interactive Filter Tabs */}
-            <div className="inline-flex items-center gap-1 p-1 bg-[#181C24] border border-[#262B36] rounded-lg self-start md:self-auto">
-              {(
-                [
-                  { id: 'all', label: 'সকল অধ্যায়' },
-                  { id: 'Mechanics', label: 'বলবিদ্যা ও মহাকর্ষ' },
-                  { id: 'Waves & Matter', label: 'তরঙ্গ ও পদার্থ' },
-                ] as const
-              ).map((tab) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {SECTION_PAGES.map((page) => {
+              const Icon = page.icon;
+              return (
                 <button
-                  key={tab.id}
+                  key={page.id}
                   type="button"
-                  onClick={() => setChapterFilter(tab.id)}
-                  className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    chapterFilter === tab.id
-                      ? 'bg-purple-500 text-white font-semibold'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
+                  onClick={() => onOpenPage(page.id)}
+                  className={`group text-left p-5 rounded-xl border transition-colors flex flex-col justify-between gap-5 cursor-pointer ${page.cardClass}`}
                 >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Featured Spotlight */}
-            <div className="lg:col-span-4 bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden">
-              <div className="aspect-[4/3] bg-[#0C0E13] overflow-hidden">
-                <ResilientImage
-                  src="/src/assets/images/chapter_vectors_diagram_1795627543719.jpg"
-                  alt="ভার্নিয়ার ক্যালিপার্স, স্টপওয়াচ ও বলের সামান্তরিক মডেল"
-                  className="w-full h-full object-cover"
-                  fallbackLabel="পরিমাপ ও ভেক্টর বলবিদ্যা"
-                />
-              </div>
-              <div className="p-6">
-                <p className="text-xs font-medium text-sky-300 mb-2">
-                  পড়ানোর পদ্ধতি · সকল এইচএসসি ব্যাচ
-                </p>
-                <h3 className="font-display text-xl font-bold text-slate-100 mb-3">
-                  বেসিক কনসেপ্ট থেকে সৃজনশীল দক্ষতা
-                </h3>
-                <p className="text-sm text-slate-300 leading-relaxed mb-5">
-                  প্রতিটি অধ্যায় শুরু হয় মূল ধারণা ও চিত্রভিত্তিক বিশ্লেষণ দিয়ে, এরপর ধাপে ধাপে বোর্ড সৃজনশীল ও গাণিতিক সমস্যা সমাধান করানো হয়।
-                </p>
-
-                {previewClasses.length > 0 && (
-                  <div className="pt-4 border-t border-[#262B36] space-y-2.5">
-                    <div className="text-xs font-semibold text-slate-200">
-                      প্রকাশিত লেকচারসমূহ ({previewClasses.length})
-                    </div>
-                    {previewClasses.map((lec) => (
-                      <button
-                        key={lec.id}
-                        type="button"
-                        onClick={() => onOpenPortal(lec.id)}
-                        className="w-full text-left flex items-center justify-between gap-3 p-2.5 rounded-lg border border-[#262B36] bg-[#111318] hover:border-pink-400 transition-colors cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-medium text-slate-100 truncate">
-                            অধ্যায় {lec.chapterNumber} · {lec.title}
-                          </div>
-                          <div className="text-[11px] font-mono text-slate-400">
-                            {lec.duration} · {lec.isFreePreview ? 'ফ্রি প্রিভিউ' : 'ব্যাচ লেকচার'}
-                          </div>
-                        </div>
-                        {lec.isFreePreview || isPaidStudent || isAdmin ? (
-                          <Play className="w-4 h-4 text-pink-400 shrink-0" />
-                        ) : (
-                          <Lock className="w-4 h-4 text-slate-500 shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right Clean Chapter Ledger */}
-            <div className="lg:col-span-8 bg-[#181C24] border border-[#262B36] rounded-xl divide-y divide-[#262B36]">
-              {visibleChapters.map((ch) => (
-                <div
-                  key={ch.number}
-                  className="p-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-[#1F2430] transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs text-slate-400 mb-1">
-                      <span className="font-semibold text-pink-300 tabular-nums">
-                        {ch.titleBn}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className={`text-[11px] font-medium ${page.kickerClass}`}>
+                        {page.kicker}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{ch.plannedLectures}টি লেকচার</span>
+                      <Icon className={`w-4 h-4 shrink-0 ${page.kickerClass}`} />
                     </div>
-                    <h3 className="font-display text-lg font-semibold text-slate-100">
-                      {ch.titleEn}
+                    <h3 className={`font-display text-lg font-bold mb-2 ${page.titleClass}`}>
+                      {page.title}
                     </h3>
-                    <p className="text-sm text-slate-300 mt-1">{ch.keyTopics}</p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {page.summary}
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-4 shrink-0">
-                    <a
-                      href="#physics-lab"
-                      onClick={() =>
-                        window.dispatchEvent(
-                          new CustomEvent('select-physics-lab-chapter', {
-                            detail: { chapter: ch.number },
-                          }),
-                        )
-                      }
-                      className="text-xs font-semibold text-green-300 hover:text-green-200 hover:underline underline-offset-4 whitespace-nowrap"
-                    >
-                      ল্যাব দেখো
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const chapterLecture = classes.find((c) => c.chapterNumber === ch.number);
-                        onOpenPortal(chapterLecture?.id);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-pink-300 shrink-0 whitespace-nowrap cursor-pointer"
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>ক্লাস দেখো</span>
-                    </button>
+                  <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${page.kickerClass} group-hover:underline underline-offset-4`}>
+                    <span>{page.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                   </div>
-                </div>
-              ))}
-
-              {chapterFilter === 'all' && filteredChapters.length > 5 && (
-                <div className="p-4 sm:px-6 flex items-center justify-between bg-[#111318]/80">
-                  <span className="text-xs text-slate-400 tabular-nums">
-                    {showAllChapters
-                      ? 'সকল ১০টি অধ্যায় দেখানো হচ্ছে'
-                      : 'প্রথম ৫টি অধ্যায় দেখানো হচ্ছে (মোট ১০টি)'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAllChapters((v) => !v)}
-                    className="text-xs font-semibold text-purple-300 hover:text-purple-200 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
-                  >
-                    {showAllChapters ? 'সংক্ষিপ্ত করো' : 'বাকি ৫টি অধ্যায় দেখো'}
-                  </button>
-                </div>
-              )}
-            </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
-
-      {/* Interactive Physics Lab */}
-      <ProjectileLab />
     </main>
   );
 }

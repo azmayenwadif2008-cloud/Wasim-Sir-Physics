@@ -76,13 +76,19 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
     adminUser,
     adminAuthReady,
     isAdmin,
+    isBootstrapAdmin,
+    adminRecord,
+    myAdminRequest,
     needsAdminEmailVerification,
     adminAuthError,
     adminNeedsEmailProviderEnable,
+    adminExistingEmailConflict,
     clearAdminAuthFeedback,
     signInAdminWithGoogle,
-    loginAdminWithEmailPassword,
-    registerAdminWithEmailPassword,
+    loginAdminWithIdentifier,
+    registerAdminAccount,
+    submitAdminAccessRequest,
+    sendAdminPasswordReset,
     resendAdminVerification,
     refreshVerifiedSession,
     logoutAdmin,
@@ -93,7 +99,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
     authRoleRequest?.role ?? 'student',
   );
   const [studentAuthMode, setStudentAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
-  const [adminAuthMode, setAdminAuthMode] = useState<'login' | 'setup'>('login');
+  const [adminAuthMode, setAdminAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
 
   const [studentIdentifier, setStudentIdentifier] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
@@ -113,8 +119,17 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
   const [legacyCurrentPass, setLegacyCurrentPass] = useState('');
   const [showLegacyPass, setShowLegacyPass] = useState(false);
   const [legacyLinkMessage, setLegacyLinkMessage] = useState<string | null>(null);
+  const [adminLoginIdentifier, setAdminLoginIdentifier] = useState('');
+  const [adminRegName, setAdminRegName] = useState('');
+  const [adminRegPhone, setAdminRegPhone] = useState('');
   const [adminEmailInput, setAdminEmailInput] = useState('');
   const [adminPassInput, setAdminPassInput] = useState('');
+  const [adminResetEmailInput, setAdminResetEmailInput] = useState('');
+  const [adminResetSentEmail, setAdminResetSentEmail] = useState<string | null>(null);
+  const [adminReqName, setAdminReqName] = useState('');
+  const [adminReqPhone, setAdminReqPhone] = useState('');
+  const [adminReqBusy, setAdminReqBusy] = useState(false);
+  const [adminRefreshNote, setAdminRefreshNote] = useState<string | null>(null);
   const [showAdminPass, setShowAdminPass] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -339,16 +354,40 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthBusy(true);
+    setAdminResetSentEmail(null);
     try {
-      if (adminAuthMode === 'setup') {
-        await registerAdminWithEmailPassword(adminEmailInput, adminPassInput);
+      if (adminAuthMode === 'register') {
+        await registerAdminAccount({
+          displayName: adminRegName,
+          phone: adminRegPhone,
+          email: adminEmailInput,
+          password: adminPassInput,
+        });
+      } else if (adminAuthMode === 'forgot') {
+        await sendAdminPasswordReset(adminResetEmailInput);
+        setAdminResetSentEmail(adminResetEmailInput.trim().toLowerCase());
       } else {
-        await loginAdminWithEmailPassword(adminEmailInput, adminPassInput);
+        await loginAdminWithIdentifier(adminLoginIdentifier, adminPassInput);
       }
     } catch {
-      // Error surfaced via authError
+      // Error surfaced via adminAuthError
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleSubmitGoogleAdminRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminReqBusy(true);
+    try {
+      await submitAdminAccessRequest({
+        displayName: adminReqName || adminUser?.displayName || '',
+        phone: adminReqPhone,
+      });
+    } catch {
+      // Error surfaced via adminAuthError
+    } finally {
+      setAdminReqBusy(false);
     }
   };
 
@@ -424,6 +463,38 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
               {activeError && (
                 <div className="mb-5 p-3.5 rounded-lg bg-[#CBD5E1]/10 border border-[#CBD5E1]/30 text-xs text-[#E2E8F0] space-y-2.5">
                   <div className="font-medium">{activeError}</div>
+                  {activeRole === 'admin' && adminExistingEmailConflict && (
+                    <div className="pt-2 border-t border-[#CBD5E1]/20 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={authBusy}
+                        onClick={async () => {
+                          setAuthBusy(true);
+                          try {
+                            await sendAdminPasswordReset(adminExistingEmailConflict);
+                            setAdminAuthMode('forgot');
+                            setAdminResetEmailInput(adminExistingEmailConflict);
+                            setAdminResetSentEmail(adminExistingEmailConflict);
+                          } catch {
+                            // Error surfaced via adminAuthError
+                          } finally {
+                            setAuthBusy(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-md transition-colors cursor-pointer"
+                      >
+                        <Mail className="w-3 h-3" />
+                        <span>নতুন পাসওয়ার্ড সেট লিংক পাঠান</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void signInAdminWithGoogle()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-sky-200 bg-sky-950/70 border border-sky-700 hover:bg-sky-900/70 rounded-md transition-colors cursor-pointer"
+                      >
+                        <span>Google দিয়ে ঢুকে পাসওয়ার্ড সেট করুন</span>
+                      </button>
+                    </div>
+                  )}
                   {activeNeedsEnable && (
                     <div className="pt-2.5 border-t border-[#CBD5E1]/20 text-[11px] text-slate-200 space-y-2">
                       <div className="font-semibold text-pink-300">
@@ -632,7 +703,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                         <>
                           <div>
                             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                              তোমার পুরো নাম
+                              তোমার পুরো নাম <span className="text-pink-400">*</span>
                             </label>
                             <input
                               type="text"
@@ -644,11 +715,14 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                               onChange={(e) => setStudentRegName(e.target.value)}
                               className="w-full px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-purple-400"
                             />
+                            <p className="text-[11px] text-slate-400 mt-1">
+                              তোমার আসল পূর্ণ নাম লিখো। (বাধ্যতামূলক)
+                            </p>
                           </div>
 
                           <div>
                             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                              মোবাইল নাম্বার (অফিস অ্যাডমিশনে ব্যবহৃত নাম্বার)
+                              মোবাইল নাম্বার (অফিস অ্যাডমিশনে ব্যবহৃত নাম্বার) <span className="text-pink-400">*</span>
                             </label>
                             <div className="relative">
                               <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -662,13 +736,13 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                               />
                             </div>
                             <p className="text-[11px] text-pink-300/90 mt-1">
-                              অফিসে ভর্তির সময় যে মোবাইল নাম্বার দিয়েছো ঠিক সেটিই দাও।
+                              অফিসে ভর্তির সময় যে মোবাইল নাম্বার দিয়েছো ঠিক সেটিই দাও। (বাধ্যতামূলক)
                             </p>
                           </div>
 
                           <div>
                             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                              তোমার আসল Gmail (পাসওয়ার্ড রিসেটের জন্য লাগবে)
+                              তোমার আসল Gmail (পাসওয়ার্ড রিসেটের জন্য লাগবে) <span className="text-pink-400">*</span>
                             </label>
                             <div className="relative">
                               <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -682,7 +756,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                               />
                             </div>
                             <p className="text-[11px] text-slate-400 mt-1">
-                              পাসওয়ার্ড ভুলে গেলে রিসেট করার জন্য এবং ভেরিফিকেশনের জন্য সচল Gmail দাও।
+                              পাসওয়ার্ড ভুলে গেলে রিসেট করার জন্য এবং ভেরিফিকেশনের জন্য সচল Gmail দাও। (বাধ্যতামূলক)
                             </p>
                           </div>
                         </>
@@ -795,103 +869,256 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                 <div className="space-y-6">
                   <div>
                     <h1 className="font-display text-2xl font-bold text-slate-50 mb-1.5">
-                      {adminAuthMode === 'login' ? 'Wasim Sir Admin Login' : 'Create Admin Password'}
+                      {adminAuthMode === 'login'
+                        ? 'Admin Panel Login'
+                        : adminAuthMode === 'register'
+                          ? 'অ্যাডমিন রেজিস্ট্রেশন (টিম)'
+                          : 'অ্যাডমিন পাসওয়ার্ড সেট / রিসেট'}
                     </h1>
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      আপনার নির্ধারিত Admin Gmail এবং পাসওয়ার্ড দিয়ে Admin Panel-এ প্রবেশ করুন।
+                      {adminAuthMode === 'login'
+                        ? 'আপনার মোবাইল নাম্বার অথবা Admin Gmail ও পাসওয়ার্ড দিয়ে অ্যাডমিন প্যানেলে প্রবেশ করুন।'
+                        : adminAuthMode === 'register'
+                          ? 'অ্যাডমিন টিমের নতুন সদস্য হিসেবে নাম, মোবাইল নাম্বার, Gmail ও পাসওয়ার্ড দিয়ে রেজিস্ট্রেশন করুন। প্রধান অ্যাডমিনের অনুমোদনের পর প্যানেল চালু হবে।'
+                          : 'আপনার Admin Gmail দিন — ইনবক্সে নতুন পাসওয়ার্ড সেট করার নিরাপদ লিংক পাঠানো হবে।'}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1 p-1 bg-[#0C0E13] border border-[#262B36] rounded-lg">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdminAuthMode('login');
-                        clearAdminAuthFeedback();
-                      }}
-                      className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                        adminAuthMode === 'login'
-                          ? 'bg-sky-400 text-slate-950'
-                          : 'text-slate-400 hover:text-slate-100'
-                      }`}
-                    >
-                      Gmail + Password
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdminAuthMode('setup');
-                        clearAdminAuthFeedback();
-                      }}
-                      className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                        adminAuthMode === 'setup'
-                          ? 'bg-sky-400 text-slate-950'
-                          : 'text-slate-400 hover:text-slate-100'
-                      }`}
-                    >
-                      1st Time Setup
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleAdminSubmit} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                        Admin Gmail
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="আপনার Admin Gmail লিখুন"
-                        value={adminEmailInput}
-                        onChange={(e) => setAdminEmailInput(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 placeholder:font-sans bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
-                      />
+                  {adminAuthMode !== 'forgot' && (
+                    <div className="grid grid-cols-2 gap-1 p-1 bg-[#0C0E13] border border-[#262B36] rounded-lg">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminAuthMode('login');
+                          setAdminResetSentEmail(null);
+                          clearAdminAuthFeedback();
+                        }}
+                        className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                          adminAuthMode === 'login'
+                            ? 'bg-sky-400 text-slate-950'
+                            : 'text-slate-400 hover:text-slate-100'
+                        }`}
+                      >
+                        অ্যাডমিন লগইন
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminAuthMode('register');
+                          setAdminResetSentEmail(null);
+                          clearAdminAuthFeedback();
+                        }}
+                        className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                          adminAuthMode === 'register'
+                            ? 'bg-sky-400 text-slate-950'
+                            : 'text-slate-400 hover:text-slate-100'
+                        }`}
+                      >
+                        অ্যাডমিন রেজিস্ট্রেশন
+                      </button>
                     </div>
+                  )}
 
-                    <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                        Admin Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showAdminPass ? 'text' : 'password'}
-                          required
-                          minLength={6}
-                          placeholder="••••••••"
-                          value={adminPassInput}
-                          onChange={(e) => setAdminPassInput(e.target.value)}
-                          className="w-full pl-3.5 pr-10 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowAdminPass((prev) => !prev)}
-                          aria-label={showAdminPass ? 'Hide password' : 'Show password'}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
-                        >
-                          {showAdminPass ? (
-                            <EyeOff className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
-                        </button>
+                  {adminAuthMode === 'forgot' ? (
+                    <form onSubmit={handleAdminSubmit} className="space-y-4">
+                      {adminResetSentEmail && (
+                        <div className="p-4 rounded-lg bg-green-950/60 border border-green-700 text-xs text-green-200 space-y-1.5 leading-relaxed">
+                          <div className="font-semibold text-green-300">
+                            পাসওয়ার্ড সেট/রিসেট লিংক পাঠানো হয়েছে!
+                          </div>
+                          <p>
+                            আপনার <span className="font-mono text-white">{adminResetSentEmail}</span> ইনবক্সে (না পেলে Spam ফোল্ডারে) লিংক পাঠানো হয়েছে। লিংকে ক্লিক করে নতুন পাসওয়ার্ড সেট করে এখানে এসে লগইন করুন।
+                          </p>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                          আপনার Admin Gmail
+                        </label>
+                        <div className="relative">
+                          <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="email"
+                            required
+                            placeholder="yourname@gmail.com"
+                            value={adminResetEmailInput}
+                            onChange={(e) => setAdminResetEmailInput(e.target.value)}
+                            className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                          />
+                        </div>
                       </div>
-                    </div>
 
-                    <button
-                      type="submit"
-                      disabled={authBusy}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>
-                        {authBusy
-                          ? 'Authenticating...'
-                          : adminAuthMode === 'setup'
-                            ? 'Create Admin Password'
-                            : 'Enter Admin Panel'}
-                      </span>
-                    </button>
-                  </form>
+                      <button
+                        type="submit"
+                        disabled={authBusy}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Mail className="w-4 h-4" />
+                        <span>{authBusy ? 'পাঠানো হচ্ছে...' : 'Gmail-এ পাসওয়ার্ড লিংক পাঠান'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminAuthMode('login');
+                          setAdminResetSentEmail(null);
+                          clearAdminAuthFeedback();
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>অ্যাডমিন লগইনে ফিরে যান</span>
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleAdminSubmit} className="space-y-4">
+                      {adminAuthMode === 'register' ? (
+                        <>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                              আপনার পুরো নাম <span className="text-pink-400">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              minLength={2}
+                              maxLength={100}
+                              placeholder="যেমন: Wasim Sharfaraz বা Sabbir Bhai"
+                              value={adminRegName}
+                              onChange={(e) => setAdminRegName(e.target.value)}
+                              className="w-full px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                              মোবাইল নাম্বার <span className="text-pink-400">*</span>
+                            </label>
+                            <div className="relative">
+                              <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="tel"
+                                required
+                                placeholder="01XXXXXXXXX"
+                                value={adminRegPhone}
+                                onChange={(e) => setAdminRegPhone(e.target.value)}
+                                className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                              আপনার আসল Gmail <span className="text-pink-400">*</span>
+                            </label>
+                            <div className="relative">
+                              <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="email"
+                                required
+                                placeholder="yourname@gmail.com"
+                                value={adminEmailInput}
+                                onChange={(e) => setAdminEmailInput(e.target.value)}
+                                className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                              />
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                            মোবাইল নাম্বার অথবা Admin Gmail
+                          </label>
+                          <div className="relative">
+                            <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              required
+                              autoComplete="username"
+                              placeholder="01XXXXXXXXX অথবা admin@gmail.com"
+                              value={adminLoginIdentifier}
+                              onChange={(e) => setAdminLoginIdentifier(e.target.value)}
+                              className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 placeholder:font-sans bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <label className="block text-xs font-medium text-slate-300">
+                            Admin Password (কমপক্ষে ৬ অক্ষর){' '}
+                            {adminAuthMode === 'register' && (
+                              <span className="text-pink-400">*</span>
+                            )}
+                          </label>
+                          {adminAuthMode === 'login' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAdminAuthMode('forgot');
+                                if (adminLoginIdentifier.includes('@')) {
+                                  setAdminResetEmailInput(adminLoginIdentifier.trim());
+                                }
+                                setAdminResetSentEmail(null);
+                                clearAdminAuthFeedback();
+                              }}
+                              className="text-[11px] font-semibold text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"
+                            >
+                              নতুন পাসওয়ার্ড সেট / ভুলে গেছো?
+                            </button>
+                          )}
+                        </div>
+                        <div className="relative">
+                          <KeyRound className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type={showAdminPass ? 'text' : 'password'}
+                            required
+                            minLength={6}
+                            placeholder="••••••••"
+                            value={adminPassInput}
+                            onChange={(e) => setAdminPassInput(e.target.value)}
+                            className="w-full pl-10 pr-10 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowAdminPass((prev) => !prev)}
+                            aria-label={showAdminPass ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
+                          >
+                            {showAdminPass ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={authBusy}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        {adminAuthMode === 'register' ? (
+                          <>
+                            <UserPlus className="w-4 h-4" />
+                            <span>
+                              {authBusy ? 'রেজিস্ট্রেশন হচ্ছে...' : 'অ্যাডমিন রেজিস্ট্রেশন সম্পন্ন করুন'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="w-4 h-4" />
+                            <span>
+                              {authBusy ? 'যাচাই হচ্ছে...' : 'অ্যাডমিন প্যানেলে প্রবেশ করুন'}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  )}
 
                   <div className="relative flex py-1 items-center">
                     <div className="flex-grow border-t border-[#262B36]" />
@@ -904,7 +1131,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                     onClick={() => void signInAdminWithGoogle()}
                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-200 bg-[#0C0E13] border border-[#2E3442] hover:border-sky-400/70 rounded-lg transition-colors cursor-pointer"
                   >
-                    <span>Continue with Google</span>
+                    <span>Continue with Google (Admin)</span>
                   </button>
                 </div>
               )}
@@ -934,11 +1161,17 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
         <section className="max-w-[1200px] mx-auto px-6 py-16">
           <div className="max-w-lg mx-auto bg-[#181C24] border border-[#262B36] rounded-xl p-8 space-y-5">
             <h1 className="font-display text-2xl font-bold text-slate-50">
-              Verify Admin Gmail Once
+              আপনার Admin Gmail একবার ভেরিফাই করুন
             </h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              আপনার <span className="font-mono text-sky-300">{adminUser.email}</span> ইনবক্সে একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে। লিংকে ক্লিক করে পেজটি রিলোড দিন অথবা নিচে <strong>Continue with Google</strong> চাপুন।
+              আপনার <span className="font-mono text-sky-300">{adminUser.email}</span> ইনবক্সে (না পেলে Spam ফোল্ডারে) একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে। লিংকে ক্লিক করে নিচের বাটনে চাপুন অথবা <strong className="text-white">Continue with Google</strong> দিয়ে তাৎক্ষণিক ভেরিফাই করুন।
             </p>
+            {myAdminRequest?.status === 'pending' && (
+              <div className="p-3.5 rounded-lg bg-sky-950/40 border border-sky-800/60 text-xs text-sky-200 leading-relaxed">
+                আপনার অ্যাডমিন আবেদন (<strong className="text-white">{myAdminRequest.displayName}</strong> ·{' '}
+                <span className="font-mono">{myAdminRequest.phone}</span>) জমা হয়েছে। Gmail ভেরিফাই ও প্রধান অ্যাডমিনের অনুমোদনের পর অ্যাডমিন প্যানেল চালু হবে।
+              </div>
+            )}
             {verificationSentNote && (
               <div className="p-3 rounded-lg bg-green-950/60 border border-green-700 text-xs text-green-200">
                 Verification email sent again to {adminUser.email}.
@@ -963,7 +1196,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                 }}
                 className="px-4 py-2.5 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-lg cursor-pointer"
               >
-                I Verified My Email (Reload)
+                আমি ভেরিফাই করেছি (Reload)
               </button>
               <button
                 type="button"
@@ -973,14 +1206,14 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                 }}
                 className="px-4 py-2.5 text-xs font-semibold text-slate-200 bg-[#0C0E13] border border-[#2E3442] hover:border-slate-500 rounded-lg cursor-pointer"
               >
-                Resend Verification
+                আবার লিংক পাঠাও
               </button>
               <button
                 type="button"
                 onClick={() => void signInAdminWithGoogle()}
                 className="px-4 py-2.5 text-xs font-semibold text-sky-300 bg-sky-950/50 border border-sky-800 hover:bg-sky-900/50 rounded-lg cursor-pointer"
               >
-                Sign in with Google Instead
+                Google দিয়ে ভেরিফাই করুন
               </button>
               <button
                 type="button"
@@ -996,24 +1229,172 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
     }
 
     if (!isAdmin) {
+      if (myAdminRequest?.status === 'pending') {
+        return (
+          <section className="max-w-[1200px] mx-auto px-6 py-16">
+            <div className="max-w-lg mx-auto bg-[#181C24] border border-sky-800/60 rounded-xl p-8 space-y-5">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-300">
+                <Clock className="w-4 h-4 shrink-0" />
+                <span>অ্যাডমিন অনুমোদনের অপেক্ষায় (Pending Approval)</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold text-slate-50">
+                আপনার অ্যাডমিন আবেদন পর্যালোচনায় আছে
+              </h1>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                নিরাপত্তার স্বার্থে কেবল প্রধান অ্যাডমিন (Azmayen Wadif) যাচাই করে অনুমোদন দেওয়ার পরই আপনি অ্যাডমিন প্যানেলে প্রবেশ করতে পারবেন — যাতে কোনো শিক্ষার্থী অননুমোদিতভাবে অ্যাডমিন হতে না পারে।
+              </p>
+
+              <div className="p-4 rounded-xl bg-[#0C0E13] border border-[#262B36] space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">আবেদনকারীর নাম:</span>
+                  <span className="font-semibold text-slate-100">{myAdminRequest.displayName}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">মোবাইল নাম্বার:</span>
+                  <span className="font-mono text-sky-300">{myAdminRequest.phone}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">Gmail:</span>
+                  <span className="font-mono text-slate-200">{myAdminRequest.email}</span>
+                </div>
+              </div>
+
+              {adminRefreshNote && (
+                <div className="p-3 rounded-lg bg-sky-950/50 border border-sky-800 text-xs text-sky-200">
+                  {adminRefreshNote}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setAdminRefreshNote(null);
+                    await refreshVerifiedSession();
+                    setAdminRefreshNote('স্ট্যাটাস রিফ্রেশ করা হয়েছে। অনুমোদন পাওয়া মাত্রই অটোমেটিক অ্যাডমিন প্যানেল খুলে যাবে।');
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-lg cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>অনুমোদন স্ট্যাটাস রিফ্রেশ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void logoutAdmin()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-200 bg-[#0C0E13] border border-[#2E3442] hover:border-slate-500 rounded-lg cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>অ্যাডমিন সেশন লগআউট</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      if (myAdminRequest?.status === 'rejected') {
+        return (
+          <section className="max-w-[1200px] mx-auto px-6 py-16">
+            <div className="max-w-lg mx-auto bg-[#181C24] border border-[#262B36] rounded-xl p-8 space-y-5">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-pink-300">
+                <XCircle className="w-4 h-4 shrink-0" />
+                <span>অ্যাডমিন অ্যাক্সেস বাতিল / অনুমোদিত নয়</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold text-slate-50">
+                এই একাউন্টের অ্যাডমিন আবেদন অনুমোদিত হয়নি
+              </h1>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                <span className="font-mono text-sky-300">{adminUser.email}</span> একাউন্টটি অ্যাডমিন প্যানেলের জন্য অনুমোদিত নয়। আপনি শিক্ষার্থী হলে স্টুডেন্ট প্যানেলে যান অথবা প্রধান অ্যাডমিনের সাথে যোগাযোগ করুন।
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void logoutAdmin()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-lg cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>অ্যাডমিন সেশন লগআউট</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPanelMode('student')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg cursor-pointer"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>স্টুডেন্ট প্যানেলে যান</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
       return (
         <section className="max-w-[1200px] mx-auto px-6 py-16">
           <div className="max-w-lg mx-auto bg-[#181C24] border border-[#262B36] rounded-xl p-8 space-y-5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#CBD5E1]">
-              <XCircle className="w-4 h-4 shrink-0" />
-              <span>অ্যাডমিন অ্যাক্সেস নেই</span>
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-300">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>অ্যাডমিন অ্যাক্সেস অনুমোদনের আবেদন</span>
             </div>
             <h1 className="font-display text-2xl font-bold text-slate-50">
-              এই একাউন্টে অ্যাডমিন অ্যাক্সেস অনুমোদিত নয়
+              অ্যাডমিন অনুমোদনের জন্য তথ্য জমা দিন
             </h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              বর্তমানে অ্যাডমিন সেশনে <span className="font-mono text-sky-300">{adminUser.email || 'অজানা একাউন্ট'}</span> দিয়ে সাইন-ইন করা আছে। অনুমোদিত Admin Gmail দিয়ে প্রবেশ করতে লগআউট করুন অথবা স্টুডেন্ট প্যানেলে যান।
+              আপনি <span className="font-mono text-sky-300">{adminUser.email || 'অজানা একাউন্ট'}</span> দিয়ে সাইন-ইন করেছেন। আপনি অ্যাডমিন টিমের সদস্য হলে নিচের ফর্মে আপনার নাম ও মোবাইল নাম্বার দিয়ে অনুমোদনের আবেদন পাঠান; আর শিক্ষার্থী হলে স্টুডেন্ট প্যানেলে ফিরে যান।
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+
+            {adminAuthError && (
+              <div className="p-3 rounded-lg bg-[#CBD5E1]/10 border border-[#CBD5E1]/30 text-xs text-[#E2E8F0]">
+                {adminAuthError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitGoogleAdminRequest} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  আপনার পুরো নাম <span className="text-pink-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  placeholder="যেমন: Wasim Sharfaraz বা Sabbir Bhai"
+                  value={adminReqName || adminUser.displayName || ''}
+                  onChange={(e) => setAdminReqName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  মোবাইল নাম্বার <span className="text-pink-400">*</span>
+                </label>
+                <input
+                  type="tel"
+                  required
+                  placeholder="01XXXXXXXXX"
+                  value={adminReqPhone}
+                  onChange={(e) => setAdminReqPhone(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm font-mono text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={adminReqBusy}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-50 rounded-lg cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>{adminReqBusy ? 'পাঠানো হচ্ছে...' : 'অ্যাডমিন অনুমোদনের আবেদন পাঠান'}</span>
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#262B36]">
               <button
                 type="button"
                 onClick={() => void logoutAdmin()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-200 bg-[#0C0E13] border border-[#2E3442] hover:border-slate-500 rounded-lg cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>অ্যাডমিন সেশন লগআউট</span>
@@ -1021,7 +1402,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
               <button
                 type="button"
                 onClick={() => setPanelMode('student')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg cursor-pointer"
               >
                 <UserCheck className="w-3.5 h-3.5" />
                 <span>স্টুডেন্ট প্যানেলে যান</span>
@@ -1034,31 +1415,27 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
 
     return (
       <section className="max-w-[1200px] mx-auto px-6 py-8 sm:py-10">
-        <div className="pb-6 border-b border-[#262B36] mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                <span className="font-mono text-slate-200">{adminUser.email}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-sky-300">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Wasim Sir · Admin Access</span>
-                </span>
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-50 text-balance">
-                Admin Panel — Manage Students, Results &amp; Classes
-              </h1>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void logoutAdmin()}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 bg-[#181C24] border border-[#2E3442] rounded-xl hover:border-[#CBD5E1]/70 hover:text-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto shrink-0"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>অ্যাডমিন লগআউট</span>
-            </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#262B36] mb-6">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <span className="font-mono text-slate-200">{adminUser.email}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 font-semibold text-sky-300">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>
+                {adminRecord?.displayName || adminUser.displayName || 'Admin Studio'} ·{' '}
+                {isBootstrapAdmin ? 'Master Admin' : 'Verified Admin'}
+              </span>
+            </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => void logoutAdmin()}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-200 bg-[#181C24] border border-[#2E3442] rounded-xl hover:border-[#CBD5E1]/70 hover:text-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto shrink-0"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>অ্যাডমিন লগআউট</span>
+          </button>
         </div>
 
         <AdminStudio />

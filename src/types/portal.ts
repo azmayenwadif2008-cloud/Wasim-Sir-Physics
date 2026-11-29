@@ -102,6 +102,27 @@ export interface StudentResult {
   updatedAt: Timestamp;
 }
 
+export interface AdminUser {
+  uid: string;
+  email: string;
+  displayName: string;
+  phone?: string;
+  approvedByUid?: string;
+  createdAt: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+export interface AdminRequest {
+  uid: string;
+  email: string;
+  displayName: string;
+  phone: string;
+  status: RequestStatus;
+  reviewedByUid?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
 export interface ChapterMeta {
   number: number;
   titleEn: string;

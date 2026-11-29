@@ -1,16 +1,22 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
+  Atom,
   Award,
   CheckCircle2,
+  Crown,
   Eye,
   EyeOff,
   ImagePlus,
   KeyRound,
   Mail,
+  Package,
   Pencil,
+  Phone,
   Plus,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UserCheck,
   UserX,
@@ -19,7 +25,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { HSC28_PHYSICS_CHAPTERS } from '../data/hsc28Curriculum';
+import {
+  ADMIN_BOOTSTRAP_EMAIL,
+  HSC28_PHYSICS_CHAPTERS,
+} from '../data/hsc28Curriculum';
 import { usePortal } from '../context/PortalContext';
 import {
   extractPhoneFromAuthEmail,
@@ -33,6 +42,8 @@ import {
   sanitizeNoticeVideoUrl,
 } from '../lib/videoUtils';
 import type {
+  AdminRequest,
+  AdminUser,
   Enrollment,
   Notice,
   NoticeAudience,
@@ -42,9 +53,196 @@ import type {
 } from '../types/portal';
 import { NoticeMediaViewer } from './NoticeMediaViewer';
 
+interface AdminWelcomeTheme {
+  greeting: string;
+  kicker: string;
+  subline: string;
+  roleLabel: string;
+  surfaceClass: string;
+  titleGradientClass: string;
+  kickerColorClass: string;
+  accentBorderClass: string;
+  crestBgClass: string;
+  kind: 'creator' | 'physics' | 'king' | 'princess' | 'greatest' | 'package' | 'member';
+}
+
+function getAdminWelcomeTheme(rawName?: string | null, rawEmail?: string | null): AdminWelcomeTheme {
+  const email = (rawEmail ?? '').trim().toLowerCase();
+  const displayName = (rawName ?? '').trim() || 'Admin';
+  const normalizedName = displayName.toLowerCase();
+  const emailLocal = email.split('@')[0] ?? '';
+
+  if (
+    email === ADMIN_BOOTSTRAP_EMAIL ||
+    normalizedName.includes('azmayen') ||
+    normalizedName.includes('wadif') ||
+    displayName.includes('আজমায়েন') ||
+    displayName.includes('আজমায়েন') ||
+    displayName.includes('ওয়াদিফ') ||
+    displayName.includes('ওয়াদিফ')
+  ) {
+    return {
+      greeting: 'Welcome Greatest Creator',
+      kicker: 'System Architect · Master Control',
+      subline:
+        'প্ল্যাটফর্মের মূল নির্মাতা ও সুপার অ্যাডমিন হিসেবে আপনার সম্পূর্ণ কমান্ড সেন্টার ও অ্যাডমিন অনুমোদন ডেস্ক প্রস্তুত।',
+      roleLabel: 'Azmayen Wadif · Master Admin',
+      surfaceClass:
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(168,85,247,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(250,204,21,0.14),transparent_55%),#141122]',
+      titleGradientClass:
+        'bg-gradient-to-r from-amber-200 via-purple-200 to-sky-300 bg-clip-text text-transparent',
+      kickerColorClass: 'text-amber-300',
+      accentBorderClass: 'border-purple-500/45',
+      crestBgClass: 'bg-purple-500/15 border-amber-400/40 text-amber-300',
+      kind: 'creator',
+    };
+  }
+
+  if (
+    normalizedName.includes('wasim') ||
+    normalizedName.includes('sharfaraz') ||
+    normalizedName.includes('sarfaraz') ||
+    displayName.includes('ওয়াসিম') ||
+    displayName.includes('ওয়াসিম') ||
+    displayName.includes('সারফারাজ') ||
+    displayName.includes('শরফারাজ') ||
+    emailLocal.includes('wasim') ||
+    emailLocal.includes('sharfaraz') ||
+    emailLocal.includes('sarfaraz')
+  ) {
+    return {
+      greeting: 'Welcome Physics Boss',
+      kicker: 'Chief Physics Mentor · HSC Academic Command',
+      subline:
+        'চট্টগ্রামের পদার্থবিজ্ঞানের প্রাণপুরুষ — আপনার লেকচার স্টুডিও, নোট ও রেজাল্ট ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · Chief Mentor`,
+      surfaceClass:
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.14),transparent_55%),#0E1726]',
+      titleGradientClass:
+        'bg-gradient-to-r from-sky-200 via-cyan-100 to-amber-300 bg-clip-text text-transparent',
+      kickerColorClass: 'text-sky-300',
+      accentBorderClass: 'border-sky-500/45',
+      crestBgClass: 'bg-sky-500/15 border-sky-400/40 text-sky-300',
+      kind: 'physics',
+    };
+  }
+
+  if (
+    normalizedName.includes('sabbir') ||
+    displayName.includes('সাব্বির') ||
+    emailLocal.includes('sabbir')
+  ) {
+    return {
+      greeting: 'Welcome King',
+      kicker: 'Royal Operations Command · Student & Batch Lead',
+      subline:
+        'রাজকীয় নেতৃত্বে পুরো ব্যাচ ম্যানেজমেন্ট, শিক্ষার্থী সহায়তা ও অ্যাডমিন অপারেশন ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · Royal Admin`,
+      surfaceClass:
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(249,115,22,0.14),transparent_55%),#1C150C]',
+      titleGradientClass:
+        'bg-gradient-to-r from-amber-100 via-yellow-300 to-orange-300 bg-clip-text text-transparent',
+      kickerColorClass: 'text-amber-300',
+      accentBorderClass: 'border-amber-500/45',
+      crestBgClass: 'bg-amber-500/15 border-amber-400/45 text-amber-300',
+      kind: 'king',
+    };
+  }
+
+  if (
+    normalizedName.includes('habiba') ||
+    displayName.includes('হাবিবা') ||
+    emailLocal.includes('habiba')
+  ) {
+    return {
+      greeting: 'Welcome Princess',
+      kicker: 'Royal Grace · Academic Coordination',
+      subline:
+        'মর্যাদা ও সৃজনশীলতায় সাজানো আপনার অ্যাডমিন স্টুডিও, শিক্ষার্থী সমন্বয় ও একাডেমিক ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · Princess Admin`,
+      surfaceClass:
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(244,114,182,0.24),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(192,132,252,0.15),transparent_55%),#1B101D]',
+      titleGradientClass:
+        'bg-gradient-to-r from-pink-200 via-rose-200 to-purple-200 bg-clip-text text-transparent',
+      kickerColorClass: 'text-pink-300',
+      accentBorderClass: 'border-pink-400/45',
+      crestBgClass: 'bg-pink-500/15 border-pink-400/45 text-pink-300',
+      kind: 'princess',
+    };
+  }
+
+  if (
+    normalizedName.includes('imtiaz') ||
+    normalizedName.includes('imtiyaz') ||
+    displayName.includes('ইমতিয়াজ') ||
+    displayName.includes('ইমতিয়াজ') ||
+    emailLocal.includes('imtiaz') ||
+    emailLocal.includes('imtiyaz')
+  ) {
+    return {
+      greeting: 'Welcome The Greatest',
+      kicker: 'Supreme Champion · Elite Command',
+      subline:
+        'অদম্য নেতৃত্বে আপনার এক্সক্লুসিভ অ্যাডমিন কমান্ড সেন্টার, রেজাল্ট ও ব্যাচ ম্যানেজমেন্ট ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · The Greatest`,
+      surfaceClass:
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(245,158,11,0.24),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(244,63,94,0.14),transparent_55%),#1B1113]',
+      titleGradientClass:
+        'bg-gradient-to-r from-amber-100 via-rose-200 to-amber-300 bg-clip-text text-transparent',
+      kickerColorClass: 'text-amber-300',
+      accentBorderClass: 'border-rose-400/45',
+      crestBgClass: 'bg-rose-500/15 border-amber-400/45 text-amber-300',
+      kind: 'greatest',
+    };
+  }
+
+  if (
+    normalizedName.includes('abtahi') ||
+    displayName.includes('আবতাহী') ||
+    displayName.includes('আবতাহি') ||
+    emailLocal.includes('abtahi')
+  ) {
+    return {
+      greeting: 'Welcome Package',
+      kicker: 'Full-Stack Team Energy · Special Squad Admin',
+      subline:
+        'একসাথে সব সমাধানের ফুল প্যাকেজ — আপনার অ্যাডমিন স্টুডিও, ক্লাস ও স্টুডেন্ট কন্ট্রোল ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · Special Package`,
+      surfaceClass:
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(163,230,53,0.20),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(34,211,238,0.16),transparent_55%),#0E1A18]',
+      titleGradientClass:
+        'bg-gradient-to-r from-lime-200 via-emerald-200 to-cyan-200 bg-clip-text text-transparent',
+      kickerColorClass: 'text-lime-300',
+      accentBorderClass: 'border-lime-400/45',
+      crestBgClass: 'bg-lime-500/15 border-lime-400/45 text-lime-300',
+      kind: 'package',
+    };
+  }
+
+  return {
+    greeting: `Welcome, ${displayName}`,
+    kicker: "Verified Admin Team · HSC '28 Academic Desk",
+    subline:
+      'অনুমোদিত অ্যাডমিন টিম সদস্য হিসেবে আপনার ক্লাসরুম, নোটিশ ও শিক্ষার্থী ম্যানেজমেন্ট প্যানেল প্রস্তুত।',
+    roleLabel: `${displayName} · Verified Admin`,
+    surfaceClass:
+      'bg-[radial-gradient(ellipse_at_top_right,rgba(52,211,153,0.18),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(56,189,248,0.12),transparent_55%),#0D1B1A]',
+    titleGradientClass:
+      'bg-gradient-to-r from-emerald-200 via-teal-100 to-sky-200 bg-clip-text text-transparent',
+    kickerColorClass: 'text-emerald-300',
+    accentBorderClass: 'border-emerald-500/40',
+    crestBgClass: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300',
+    kind: 'member',
+  };
+}
+
 export function AdminStudio() {
   const {
     adminUser: user,
+    isBootstrapAdmin,
+    adminRecord,
+    allAdmins,
+    allAdminRequests,
     adminClasses: classes,
     adminNotices: notices,
     allEnrollments,
@@ -66,9 +264,14 @@ export function AdminStudio() {
     updateStudentResult,
     removeStudentResult,
     linkAdminPassword,
+    sendAdminPasswordReset,
+    resolveAdminRequest,
+    revokeAdminAccess,
   } = usePortal();
 
-  const [tab, setTab] = useState<'classes' | 'notices' | 'students' | 'results'>('classes');
+  const [tab, setTab] = useState<'classes' | 'notices' | 'students' | 'results' | 'admins'>(
+    'classes',
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -134,7 +337,8 @@ export function AdminStudio() {
   const [resultRemarks, setResultRemarks] = useState('');
   const [resultSearch, setResultSearch] = useState('');
 
-  // Link Admin Password state
+  // Link / Change Admin Password state
+  const [currentAdminPassword, setCurrentAdminPassword] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [showNewAdminPassword, setShowNewAdminPassword] = useState(false);
   const [showPasswordCard, setShowPasswordCard] = useState(false);
@@ -536,14 +740,27 @@ export function AdminStudio() {
     }
   };
 
+  const hasPasswordProvider = Boolean(
+    user?.providerData?.some((p) => p.providerId === 'password'),
+  );
+
   const handleLinkPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setErrorMsg(null);
     try {
-      await linkAdminPassword(newAdminPassword);
+      await linkAdminPassword(
+        newAdminPassword,
+        hasPasswordProvider ? currentAdminPassword || undefined : undefined,
+      );
+      setCurrentAdminPassword('');
       setNewAdminPassword('');
       setShowPasswordCard(false);
-      showToast('Admin password linked! You can now log in with your Gmail + Password.');
+      showToast(
+        hasPasswordProvider
+          ? 'নতুন Admin Password সফলভাবে আপডেট হয়েছে! মোবাইল নাম্বার বা Gmail দিয়ে লগইন করতে পারবেন।'
+          : 'Admin Password সেট হয়েছে! এখন Gmail বা মোবাইল নাম্বার + পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।',
+      );
     } catch (err) {
       setErrorMsg(formatAuthError(err).message);
     } finally {
@@ -551,9 +768,59 @@ export function AdminStudio() {
     }
   };
 
-  const hasPasswordProvider = user?.providerData?.some((p) => p.providerId === 'password');
+  const handleSendSelfAdminResetEmail = async () => {
+    if (!user?.email) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await sendAdminPasswordReset(user.email);
+      showToast(`${user.email} ঠিকানায় নতুন পাসওয়ার্ড সেট/রিসেট লিংক পাঠানো হয়েছে।`);
+    } catch (err) {
+      setErrorMsg(formatAuthError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResolveAdminReq = async (req: AdminRequest, decision: 'approved' | 'rejected') => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await resolveAdminRequest(req, decision);
+      showToast(
+        decision === 'approved'
+          ? `${req.displayName} এখন অনুমোদিত Admin হিসেবে অ্যাডমিন প্যানেলে প্রবেশ করতে পারবেন।`
+          : `${req.displayName}-এর অ্যাডমিন আবেদন বাতিল করা হয়েছে।`,
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'অ্যাডমিন অনুমোদন আপডেট করা যায়নি।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevokeAdmin = async (target: AdminUser) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await revokeAdminAccess(target);
+      showToast(`${target.displayName}-এর অ্যাডমিন অ্যাক্সেস বাতিল করা হয়েছে।`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'অ্যাডমিন অ্যাক্সেস বাতিল করা যায়নি।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pendingRequests = allRequests.filter((r) => r.status === 'pending');
+  const pendingAdminRequests = allAdminRequests.filter((r) => r.status === 'pending');
+  const rejectedAdminRequests = allAdminRequests.filter((r) => r.status === 'rejected');
   const activeCount = allEnrollments.filter((e) => e.status === 'active').length;
+  const welcomeTheme = useMemo(
+    () => getAdminWelcomeTheme(adminRecord?.displayName ?? user?.displayName, user?.email),
+    [adminRecord?.displayName, user?.displayName, user?.email],
+  );
+
   const filteredEnrollments = allEnrollments.filter((en) => {
     const q = rosterSearch.trim().toLowerCase();
     if (!q) return true;
@@ -582,6 +849,140 @@ export function AdminStudio() {
 
   return (
     <div className="space-y-8">
+      {/* Celebratory Personalized Admin Welcome Stage */}
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.988 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className={`relative overflow-hidden rounded-2xl border ${welcomeTheme.accentBorderClass} ${welcomeTheme.surfaceClass} p-6 sm:p-8`}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 opacity-20"
+        >
+          <svg viewBox="0 0 200 200" className="w-full h-full">
+            <circle
+              cx="100"
+              cy="100"
+              r="76"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeDasharray="6 6"
+              className={welcomeTheme.kickerColorClass}
+            />
+            <ellipse
+              cx="100"
+              cy="100"
+              rx="92"
+              ry="34"
+              transform="rotate(-24 100 100)"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              className={welcomeTheme.kickerColorClass}
+            />
+            <ellipse
+              cx="100"
+              cy="100"
+              rx="92"
+              ry="34"
+              transform="rotate(24 100 100)"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              className={welcomeTheme.kickerColorClass}
+            />
+          </svg>
+        </div>
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start gap-4 sm:gap-5">
+            <motion.div
+              initial={{ rotate: -10, scale: 0.85 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center shrink-0 ${welcomeTheme.crestBgClass}`}
+            >
+              {welcomeTheme.kind === 'creator' && <Sparkles className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'physics' && <Atom className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'king' && <Crown className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'princess' && <Crown className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'greatest' && <Award className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'package' && <Package className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'member' && <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8" />}
+            </motion.div>
+
+            <div className="space-y-1.5 min-w-0">
+              <div
+                className={`text-[11px] sm:text-xs font-semibold tracking-wider uppercase ${welcomeTheme.kickerColorClass}`}
+              >
+                {welcomeTheme.kicker}
+              </div>
+              <h1
+                className={`font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-balance ${welcomeTheme.titleGradientClass}`}
+              >
+                {welcomeTheme.greeting}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-200/90 max-w-2xl leading-relaxed">
+                {welcomeTheme.subline}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-slate-300">
+                <span className="font-semibold text-white">{welcomeTheme.roleLabel}</span>
+                {adminRecord?.phone && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-sky-300">{adminRecord.phone}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {isBootstrapAdmin && pendingAdminRequests.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setTab('admins')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-amber-300 hover:bg-amber-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Users className="w-4 h-4" />
+                <span>অপেক্ষমাণ অ্যাডমিন ({pendingAdminRequests.length}) অনুমোদন করুন</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowPasswordCard((s) => !s)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-100 bg-[#0C0E13]/85 border border-white/15 hover:border-sky-400/70 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <KeyRound className="w-3.5 h-3.5 text-sky-300" />
+              <span>
+                {hasPasswordProvider ? 'নতুন পাসওয়ার্ড সেট / পরিবর্তন' : 'পাসওয়ার্ড সেট করুন'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Alert strip when owner has pending admin registrations to review */}
+      {isBootstrapAdmin && pendingAdminRequests.length > 0 && tab !== 'admins' && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-950/35 border border-amber-500/40 text-xs text-amber-100">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>
+              <strong>{pendingAdminRequests.length} জন</strong> নতুন অ্যাডমিন রেজিস্ট্রেশন অনুমোদনের অপেক্ষায় আছে। যাচাই করে অনুমোদন দিলে তারা অ্যাডমিন প্যানেলে প্রবেশ করতে পারবেন।
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTab('admins')}
+            className="px-3.5 py-1.5 text-xs font-semibold text-slate-950 bg-amber-300 hover:bg-amber-200 rounded-lg transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+          >
+            অনুমোদন দেখুন
+          </button>
+        </div>
+      )}
+
       {/* Quick Summary Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#262B36] rounded-xl bg-[#181C24] overflow-hidden">
         <div className="p-5 border-r border-b lg:border-b-0 border-[#262B36]">
@@ -597,7 +998,7 @@ export function AdminStudio() {
           </div>
         </div>
         <div className="p-5 border-r border-[#262B36]">
-          <div className="text-xs text-slate-400 mb-1">Pending Approvals</div>
+          <div className="text-xs text-slate-400 mb-1">Pending Student Approvals</div>
           <div className="font-mono text-2xl font-semibold tabular-nums text-pink-300">
             {pendingRequests.length}
           </div>
@@ -658,17 +1059,20 @@ export function AdminStudio() {
           >
             Notices ({notices.length})
           </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!hasPasswordProvider && (
+          {isBootstrapAdmin && (
             <button
               type="button"
-              onClick={() => setShowPasswordCard((s) => !s)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-sky-300 bg-sky-950/60 border border-sky-800 rounded-lg hover:bg-sky-900/60 transition-colors cursor-pointer whitespace-nowrap"
+              onClick={() => setTab('admins')}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                tab === 'admins'
+                  ? 'bg-amber-300 text-slate-950'
+                  : pendingAdminRequests.length > 0
+                    ? 'text-amber-300 hover:text-amber-200'
+                    : 'text-slate-300 hover:text-white'
+              }`}
             >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Set Admin Password</span>
+              অ্যাডমিন টিম ({allAdmins.length})
+              {pendingAdminRequests.length > 0 ? ` · ${pendingAdminRequests.length} Pending` : ''}
             </button>
           )}
         </div>
@@ -677,46 +1081,82 @@ export function AdminStudio() {
       {showPasswordCard && (
         <form
           onSubmit={handleLinkPassword}
-          className="bg-[#181C24] border border-sky-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-end gap-4"
+          className="bg-[#181C24] border border-sky-800 rounded-xl p-5 space-y-4"
         >
-          <div className="flex-1">
-            <div className="text-sm font-semibold text-slate-100 mb-1">
-              Set Password for {user?.email}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-semibold text-slate-100">
+                {hasPasswordProvider
+                  ? `${user?.email}-এর পাসওয়ার্ড আপডেট করুন`
+                  : `${user?.email}-এ নতুন পাসওয়ার্ড সেট করুন`}
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                নতুন পাসওয়ার্ড সেট করলে Gmail অথবা মোবাইল নাম্বার দিয়ে সরাসরি অ্যাডমিন লগইন করতে পারবেন।
+              </p>
             </div>
-            <p className="text-xs text-slate-400 mb-2">
-              Link a password to your verified Admin Gmail so you can sign in using Gmail + Password next time.
-            </p>
-            <div className="relative max-w-sm">
-              <input
-                type={showNewAdminPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                placeholder="Choose a strong password (min 6 chars)"
-                value={newAdminPassword}
-                onChange={(e) => setNewAdminPassword(e.target.value)}
-                className="w-full pl-3 pr-10 py-2 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNewAdminPassword((prev) => !prev)}
-                aria-label={showNewAdminPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
-              >
-                {showNewAdminPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleSendSelfAdminResetEmail()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-sky-300 bg-sky-950/50 border border-sky-800 hover:bg-sky-900/50 rounded-lg transition-colors cursor-pointer self-start"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Gmail-এ রিসেট লিংক পাঠান</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+            {hasPasswordProvider && (
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">
+                  বর্তমান পাসওয়ার্ড (প্রয়োজনে দিন)
+                </label>
+                <input
+                  type="password"
+                  placeholder="আগের পাসওয়ার্ড থাকলে দিন"
+                  value={currentAdminPassword}
+                  onChange={(e) => setCurrentAdminPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                />
+              </div>
+            )}
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">
+                নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewAdminPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  placeholder="নতুন পাসওয়ার্ড লিখুন"
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  className="w-full pl-3 pr-10 py-2 text-sm text-slate-100 placeholder:text-slate-500 bg-[#0C0E13] border border-[#2E3442] rounded-lg focus:outline-none focus:border-sky-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewAdminPassword((prev) => !prev)}
+                  aria-label={showNewAdminPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
+                >
+                  {showNewAdminPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
+
           <div className="flex items-center gap-2">
             <button
               type="submit"
               disabled={busy}
-              className="px-4 py-2 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="px-4 py-2 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             >
-              Save Admin Password
+              {hasPasswordProvider ? 'নতুন পাসওয়ার্ড সেভ করুন' : 'Admin Password সেভ করুন'}
             </button>
             <button
               type="button"
@@ -2055,6 +2495,182 @@ export function AdminStudio() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Tab 5: Admin Team & Approval Queue (Bootstrap Owner Only) */}
+      {tab === 'admins' && isBootstrapAdmin && (
+        <div className="space-y-8">
+          <div className="bg-[#181C24] border border-amber-500/40 rounded-xl overflow-hidden">
+            <div className="px-6 py-4 bg-amber-950/25 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-amber-300" />
+                <h3 className="font-display text-base font-bold text-slate-50">
+                  অপেক্ষমাণ অ্যাডমিন আবেদন ({pendingAdminRequests.length})
+                </h3>
+              </div>
+              <span className="text-xs text-amber-200">
+                কেবল আপনি অনুমোদন দিলেই তারা Admin Panel ব্যবহার করতে পারবেন
+              </span>
+            </div>
+
+            {pendingAdminRequests.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-400">
+                বর্তমানে কোনো অ্যাডমিন অনুমোদনের অপেক্ষায় নেই।
+              </div>
+            ) : (
+              <div className="divide-y divide-[#262B36]">
+                {pendingAdminRequests.map((req) => {
+                  const previewWelcome = getAdminWelcomeTheme(req.displayName, req.email);
+                  return (
+                    <div
+                      key={req.uid}
+                      className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-slate-100">
+                            {req.displayName}
+                          </span>
+                          <span className="text-[11px] font-semibold text-amber-300">
+                            → &ldquo;{previewWelcome.greeting}&rdquo;
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 font-mono">
+                          <span className="inline-flex items-center gap-1 text-sky-300">
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>{req.phone}</span>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Mail className="w-3.5 h-3.5 text-slate-400" />
+                            <span>{req.email}</span>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleResolveAdminReq(req, 'approved')}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Approve Admin</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleResolveAdminReq(req, 'rejected')}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#D8DEE9] bg-[#CBD5E1]/10 border border-[#CBD5E1]/30 hover:bg-[#CBD5E1]/20 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <UserX className="w-3.5 h-3.5" />
+                          <span>Reject</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden">
+            <div className="p-5 border-b border-[#262B36] flex items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-slate-50">
+                অনুমোদিত অ্যাডমিন টিম ({allAdmins.length})
+              </h3>
+              <span className="text-xs font-mono text-sky-300">Verified Admins</span>
+            </div>
+
+            <div className="divide-y divide-[#262B36]">
+              {allAdmins.map((adm) => {
+                const isOwner = adm.email.trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+                const admWelcome = getAdminWelcomeTheme(adm.displayName, adm.email);
+                return (
+                  <div
+                    key={adm.uid}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-100">
+                          {adm.displayName}
+                        </span>
+                        <span aria-hidden="true" className="text-slate-600">
+                          ·
+                        </span>
+                        <span className={`text-xs font-semibold ${admWelcome.kickerColorClass}`}>
+                          {admWelcome.greeting}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-400 font-mono">
+                        <span>{adm.email}</span>
+                        {adm.phone && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-sky-300">{adm.phone}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0">
+                      {isOwner ? (
+                        <span className="text-xs font-semibold text-purple-300">
+                          Master Creator (Protected)
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleRevokeAdmin(adm)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#2E3442] rounded-lg hover:border-pink-400/60 text-slate-200 bg-[#0C0E13] disabled:opacity-50 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-pink-300" />
+                          <span>অ্যাক্সেস বাতিল করুন</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {rejectedAdminRequests.length > 0 && (
+            <div className="bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden">
+              <div className="p-5 border-b border-[#262B36]">
+                <h3 className="font-display text-base font-bold text-slate-200">
+                  বাতিলকৃত আবেদন ({rejectedAdminRequests.length})
+                </h3>
+              </div>
+              <div className="divide-y divide-[#262B36]">
+                {rejectedAdminRequests.map((req) => (
+                  <div
+                    key={req.uid}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="text-sm font-semibold text-slate-200">{req.displayName}</div>
+                      <div className="text-xs text-slate-400 font-mono">
+                        {req.phone} · {req.email}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleResolveAdminReq(req, 'approved')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>পুনরায় Approve করুন</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

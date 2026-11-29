@@ -1,59 +1,152 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { CampusGallery } from './components/CampusGallery';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LandingShowcase } from './components/LandingShowcase';
-import { Navbar } from './components/Navbar';
+import { LandingShowcase, type ShowcasePageId } from './components/LandingShowcase';
+import { Navbar, type AppPageId } from './components/Navbar';
+import { ProjectileLab } from './components/ProjectileLab';
+import { CurriculumPage, InstructorPage, NoticesPage } from './components/ShowcasePages';
 import { StudentPortal } from './components/StudentPortal';
 import { PortalProvider } from './context/PortalContext';
 
-function PortalShell() {
-  const hasPasswordResetParams =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('mode') === 'resetPassword' &&
-    Boolean(new URLSearchParams(window.location.search).get('oobCode'));
+const VALID_PAGES = new Set<AppPageId>([
+  'home',
+  'instructor',
+  'campus-gallery',
+  'notices',
+  'curriculum',
+  'physics-lab',
+  'portal',
+]);
 
-  const [activeView, setActiveView] = useState<'landing' | 'portal'>(
-    hasPasswordResetParams ? 'portal' : 'landing',
-  );
+function readInitialPageFromUrl(): AppPageId {
+  if (typeof window === 'undefined') return 'home';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'resetPassword' && Boolean(params.get('oobCode'))) {
+    return 'portal';
+  }
+  const hash = window.location.hash.replace(/^#/, '') as AppPageId;
+  return VALID_PAGES.has(hash) ? hash : 'home';
+}
+
+function PortalShell() {
+  const [activePage, setActivePage] = useState<AppPageId>(readInitialPageFromUrl);
   const [preselectedClassId, setPreselectedClassId] = useState<string | null>(null);
+  const [galleryItemId, setGalleryItemId] = useState<string | null>(null);
+  const [labTarget, setLabTarget] = useState<{
+    chapter: number;
+    preset?: 'default' | 'neymar';
+    seq: number;
+  } | null>(null);
   const [authRoleRequest, setAuthRoleRequest] = useState<{
     role: 'student' | 'admin';
     seq: number;
   }>({ role: 'student', seq: 0 });
 
-  const handleOpenPortal = (classId?: string, role: 'student' | 'admin' = 'student') => {
-    setPreselectedClassId(classId ?? null);
-    setAuthRoleRequest((prev) => ({ role, seq: prev.seq + 1 }));
-    setActiveView('portal');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = window.location.hash.replace(/^#/, '') as AppPageId;
+      if (VALID_PAGES.has(next)) {
+        setActivePage(next);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (!window.location.hash) {
+        setActivePage('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
-  const handleScrollToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+  const syncUrlHash = (page: AppPageId) => {
+    if (typeof window === 'undefined') return;
+    const targetHash = page === 'home' ? '' : `#${page}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, '', targetHash || window.location.pathname + window.location.search);
     }
   };
+
+  const handleNavigatePage = useCallback((page: AppPageId, role?: 'student' | 'admin') => {
+    if (page === 'portal' && role) {
+      setPreselectedClassId(null);
+      setAuthRoleRequest((prev) => ({ role, seq: prev.seq + 1 }));
+    }
+    setActivePage(page);
+    syncUrlHash(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenPortal = useCallback((classId?: string, role: 'student' | 'admin' = 'student') => {
+    setPreselectedClassId(classId ?? null);
+    setAuthRoleRequest((prev) => ({ role, seq: prev.seq + 1 }));
+    setActivePage('portal');
+    syncUrlHash('portal');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenShowcasePage = useCallback(
+    (page: ShowcasePageId, options?: { galleryItemId?: string }) => {
+      if (options?.galleryItemId) {
+        setGalleryItemId(options.galleryItemId);
+      }
+      setActivePage(page);
+      syncUrlHash(page);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [],
+  );
+
+  const handleOpenLab = useCallback((chapter: number, preset: 'default' | 'neymar' = 'default') => {
+    setLabTarget((prev) => ({ chapter, preset, seq: (prev?.seq ?? 0) + 1 }));
+    setActivePage('physics-lab');
+    syncUrlHash('physics-lab');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#111318] text-[#F3F4F6]">
       <Navbar
-        activeView={activeView}
+        activePage={activePage}
         activePanelRole={authRoleRequest.role}
-        onNavigateView={(view, role) => {
-          if (view === 'portal' && role) {
-            setPreselectedClassId(null);
-            setAuthRoleRequest((prev) => ({ role, seq: prev.seq + 1 }));
-          }
-          setActiveView(view);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onScrollToSection={handleScrollToSection}
+        onNavigatePage={handleNavigatePage}
       />
 
       <div className="flex-1">
-        {activeView === 'landing' ? (
-          <LandingShowcase onOpenPortal={handleOpenPortal} />
-        ) : (
+        {activePage === 'home' && (
+          <LandingShowcase onOpenPortal={handleOpenPortal} onOpenPage={handleOpenShowcasePage} />
+        )}
+        {activePage === 'instructor' && (
+          <InstructorPage
+            onBackHome={() => handleNavigatePage('home')}
+            onOpenPortal={handleOpenPortal}
+          />
+        )}
+        {activePage === 'campus-gallery' && (
+          <CampusGallery
+            initialItemId={galleryItemId}
+            onBackHome={() => handleNavigatePage('home')}
+            onOpenLab={handleOpenLab}
+          />
+        )}
+        {activePage === 'notices' && (
+          <NoticesPage
+            onBackHome={() => handleNavigatePage('home')}
+            onOpenPortal={handleOpenPortal}
+          />
+        )}
+        {activePage === 'curriculum' && (
+          <CurriculumPage
+            onBackHome={() => handleNavigatePage('home')}
+            onOpenPortal={handleOpenPortal}
+            onOpenLab={handleOpenLab}
+          />
+        )}
+        {activePage === 'physics-lab' && (
+          <ProjectileLab
+            initialTarget={labTarget}
+            onBackHome={() => handleNavigatePage('home')}
+          />
+        )}
+        {activePage === 'portal' && (
           <StudentPortal
             preselectedClassId={preselectedClassId}
             authRoleRequest={authRoleRequest}
@@ -122,11 +215,15 @@ function PortalShell() {
             </a>
             <button
               type="button"
-              onClick={() => {
-                setActiveView('landing');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="text-purple-300 hover:text-purple-200 transition-colors cursor-pointer"
+              onClick={() => handleNavigatePage('notices')}
+              className="text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
+            >
+              নোটিশ
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigatePage('curriculum')}
+              className="text-violet-300 hover:text-violet-200 transition-colors cursor-pointer"
             >
               পাঠ্যক্রম
             </button>
