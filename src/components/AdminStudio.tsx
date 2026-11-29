@@ -17,6 +17,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
   UserCheck,
   UserX,
@@ -63,7 +64,7 @@ interface AdminWelcomeTheme {
   kickerColorClass: string;
   accentBorderClass: string;
   crestBgClass: string;
-  kind: 'creator' | 'physics' | 'king' | 'princess' | 'greatest' | 'package' | 'member';
+  kind: 'creator' | 'physics' | 'king' | 'luminary' | 'greatest' | 'package' | 'member';
 }
 
 function getAdminWelcomeTheme(rawName?: string | null, rawEmail?: string | null): AdminWelcomeTheme {
@@ -155,19 +156,19 @@ function getAdminWelcomeTheme(rawName?: string | null, rawEmail?: string | null)
     emailLocal.includes('habiba')
   ) {
     return {
-      greeting: 'Welcome Princess',
-      kicker: 'Royal Grace · Academic Coordination',
+      greeting: 'Welcome Luminary',
+      kicker: 'Celestial Grace · Academic Coordination',
       subline:
-        'মর্যাদা ও সৃজনশীলতায় সাজানো আপনার অ্যাডমিন স্টুডিও, শিক্ষার্থী সমন্বয় ও একাডেমিক ডেস্ক প্রস্তুত।',
-      roleLabel: `${displayName} · Princess Admin`,
+        'সৌন্দর্য, শৃঙ্খলা ও সৃজনশীলতায় সাজানো আপনার অ্যাডমিন স্টুডিও, শিক্ষার্থী সমন্বয় ও একাডেমিক ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · Luminary`,
       surfaceClass:
-        'bg-[radial-gradient(ellipse_at_top_right,rgba(244,114,182,0.24),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(192,132,252,0.15),transparent_55%),#1B101D]',
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(232,121,249,0.20),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(129,140,248,0.16),transparent_55%),#14111E]',
       titleGradientClass:
-        'bg-gradient-to-r from-pink-200 via-rose-200 to-purple-200 bg-clip-text text-transparent',
-      kickerColorClass: 'text-pink-300',
-      accentBorderClass: 'border-pink-400/45',
-      crestBgClass: 'bg-pink-500/15 border-pink-400/45 text-pink-300',
-      kind: 'princess',
+        'bg-gradient-to-r from-rose-100 via-fuchsia-200 to-indigo-200 bg-clip-text text-transparent',
+      kickerColorClass: 'text-fuchsia-300',
+      accentBorderClass: 'border-fuchsia-400/40',
+      crestBgClass: 'bg-fuchsia-500/15 border-fuchsia-300/40 text-fuchsia-200',
+      kind: 'luminary',
     };
   }
 
@@ -907,7 +908,7 @@ export function AdminStudio() {
               {welcomeTheme.kind === 'creator' && <Sparkles className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'physics' && <Atom className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'king' && <Crown className="w-7 h-7 sm:w-8 sm:h-8" />}
-              {welcomeTheme.kind === 'princess' && <Crown className="w-7 h-7 sm:w-8 sm:h-8" />}
+              {welcomeTheme.kind === 'luminary' && <Star className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'greatest' && <Award className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'package' && <Package className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'member' && <ShieldCheck className="w-7 h-7 sm:w-8 sm:h-8" />}
@@ -982,6 +983,72 @@ export function AdminStudio() {
           </button>
         </div>
       )}
+
+      {/* Compact Admin-Only Panel Roster (Never visible to students) */}
+      <div className="bg-[#151922] border border-[#262B36] rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+            <Users className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+            <span>
+              অ্যাডমিন প্যানেলে আছেন ({allAdmins.length > 0 ? allAdmins.length : 1} জন)
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-400">
+            শুধুমাত্র অনুমোদিত অ্যাডমিনদের জন্য দৃশ্যমান
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {(allAdmins.length > 0
+            ? allAdmins
+            : user
+              ? [
+                  {
+                    uid: user.uid,
+                    email: user.email ?? '',
+                    displayName: adminRecord?.displayName || user.displayName || 'Admin',
+                  } as AdminUser,
+                ]
+              : []
+          ).map((adm) => {
+            const admTheme = getAdminWelcomeTheme(adm.displayName, adm.email);
+            const isSelf = adm.uid === user?.uid;
+            return (
+              <div
+                key={adm.uid}
+                className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#0C0E13] border ${
+                  isSelf ? 'border-sky-500/45' : 'border-[#232834]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${admTheme.crestBgClass}`}
+                  >
+                    {admTheme.kind === 'creator' && <Sparkles className="w-3.5 h-3.5" />}
+                    {admTheme.kind === 'physics' && <Atom className="w-3.5 h-3.5" />}
+                    {admTheme.kind === 'king' && <Crown className="w-3.5 h-3.5" />}
+                    {admTheme.kind === 'luminary' && <Star className="w-3.5 h-3.5" />}
+                    {admTheme.kind === 'greatest' && <Award className="w-3.5 h-3.5" />}
+                    {admTheme.kind === 'package' && <Package className="w-3.5 h-3.5" />}
+                    {admTheme.kind === 'member' && <ShieldCheck className="w-3.5 h-3.5" />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-100 truncate">
+                      {adm.displayName}
+                      {isSelf ? ' (আপনি)' : ''}
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${admTheme.kickerColorClass}`}
+                >
+                  {admTheme.greeting}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Quick Summary Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#262B36] rounded-xl bg-[#181C24] overflow-hidden">

@@ -18,14 +18,47 @@ const VALID_PAGES = new Set<AppPageId>([
   'portal',
 ]);
 
+const PORTAL_ROLE_STORAGE_KEY = 'wsp_active_panel_role';
+
+function readStoredPortalRole(): 'student' | 'admin' {
+  if (typeof window === 'undefined') return 'student';
+  try {
+    return window.localStorage.getItem(PORTAL_ROLE_STORAGE_KEY) === 'admin' ? 'admin' : 'student';
+  } catch {
+    return 'student';
+  }
+}
+
+function writeStoredPortalRole(role: 'student' | 'admin') {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PORTAL_ROLE_STORAGE_KEY, role);
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
 function readInitialPageFromUrl(): AppPageId {
   if (typeof window === 'undefined') return 'home';
   const params = new URLSearchParams(window.location.search);
   if (params.get('mode') === 'resetPassword' && Boolean(params.get('oobCode'))) {
     return 'portal';
   }
-  const hash = window.location.hash.replace(/^#/, '') as AppPageId;
-  return VALID_PAGES.has(hash) ? hash : 'home';
+  const hash = window.location.hash.replace(/^#/, '');
+  if (hash === 'admin') return 'portal';
+  return VALID_PAGES.has(hash as AppPageId) ? (hash as AppPageId) : 'home';
+}
+
+function readInitialPortalRoleFromUrl(): 'student' | 'admin' {
+  if (typeof window === 'undefined') return 'student';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'resetPassword' && Boolean(params.get('oobCode'))) {
+    return 'student';
+  }
+  const hash = window.location.hash.replace(/^#/, '');
+  if (hash === 'admin') return 'admin';
+  if (hash === 'portal') return readStoredPortalRole();
+  return readStoredPortalRole();
 }
 
 function PortalShell() {
@@ -40,11 +73,26 @@ function PortalShell() {
   const [authRoleRequest, setAuthRoleRequest] = useState<{
     role: 'student' | 'admin';
     seq: number;
-  }>({ role: 'student', seq: 0 });
+  }>(() => ({ role: readInitialPortalRoleFromUrl(), seq: 0 }));
 
   useEffect(() => {
     const onHashChange = () => {
-      const next = window.location.hash.replace(/^#/, '') as AppPageId;
+      const rawHash = window.location.hash.replace(/^#/, '');
+      if (rawHash === 'admin') {
+        writeStoredPortalRole('admin');
+        setAuthRoleRequest((prev) => ({ role: 'admin', seq: prev.seq + 1 }));
+        setActivePage('portal');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (rawHash === 'portal') {
+        writeStoredPortalRole('student');
+        setAuthRoleRequest((prev) => ({ role: 'student', seq: prev.seq + 1 }));
+        setActivePage('portal');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const next = rawHash as AppPageId;
       if (VALID_PAGES.has(next)) {
         setActivePage(next);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -57,31 +105,55 @@ function PortalShell() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const syncUrlHash = (page: AppPageId) => {
+  const syncUrlHash = useCallback((page: AppPageId, roleOverride?: 'student' | 'admin') => {
     if (typeof window === 'undefined') return;
-    const targetHash = page === 'home' ? '' : `#${page}`;
+    let targetHash = '';
+    if (page === 'portal') {
+      const effectiveRole = roleOverride ?? readStoredPortalRole();
+      targetHash = effectiveRole === 'admin' ? '#admin' : '#portal';
+    } else if (page !== 'home') {
+      targetHash = `#${page}`;
+    }
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, '', targetHash || window.location.pathname + window.location.search);
     }
-  };
+  }, []);
 
-  const handleNavigatePage = useCallback((page: AppPageId, role?: 'student' | 'admin') => {
-    if (page === 'portal' && role) {
-      setPreselectedClassId(null);
+  const handleNavigatePage = useCallback(
+    (page: AppPageId, role?: 'student' | 'admin') => {
+      const nextRole = page === 'portal' ? (role ?? readStoredPortalRole()) : undefined;
+      if (page === 'portal' && nextRole) {
+        writeStoredPortalRole(nextRole);
+        setPreselectedClassId(null);
+        setAuthRoleRequest((prev) => ({ role: nextRole, seq: prev.seq + 1 }));
+      }
+      setActivePage(page);
+      syncUrlHash(page, nextRole);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [syncUrlHash],
+  );
+
+  const handleOpenPortal = useCallback(
+    (classId?: string, role: 'student' | 'admin' = 'student') => {
+      writeStoredPortalRole(role);
+      setPreselectedClassId(classId ?? null);
       setAuthRoleRequest((prev) => ({ role, seq: prev.seq + 1 }));
-    }
-    setActivePage(page);
-    syncUrlHash(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+      setActivePage('portal');
+      syncUrlHash('portal', role);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [syncUrlHash],
+  );
 
-  const handleOpenPortal = useCallback((classId?: string, role: 'student' | 'admin' = 'student') => {
-    setPreselectedClassId(classId ?? null);
-    setAuthRoleRequest((prev) => ({ role, seq: prev.seq + 1 }));
-    setActivePage('portal');
-    syncUrlHash('portal');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handlePortalModeSync = useCallback(
+    (role: 'student' | 'admin') => {
+      writeStoredPortalRole(role);
+      setAuthRoleRequest((prev) => (prev.role === role ? prev : { role, seq: prev.seq }));
+      syncUrlHash('portal', role);
+    },
+    [syncUrlHash],
+  );
 
   const handleOpenShowcasePage = useCallback(
     (page: ShowcasePageId, options?: { galleryItemId?: string }) => {
@@ -92,15 +164,18 @@ function PortalShell() {
       syncUrlHash(page);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [],
+    [syncUrlHash],
   );
 
-  const handleOpenLab = useCallback((chapter: number, preset: 'default' | 'neymar' = 'default') => {
-    setLabTarget((prev) => ({ chapter, preset, seq: (prev?.seq ?? 0) + 1 }));
-    setActivePage('physics-lab');
-    syncUrlHash('physics-lab');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleOpenLab = useCallback(
+    (chapter: number, preset: 'default' | 'neymar' = 'default') => {
+      setLabTarget((prev) => ({ chapter, preset, seq: (prev?.seq ?? 0) + 1 }));
+      setActivePage('physics-lab');
+      syncUrlHash('physics-lab');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [syncUrlHash],
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#111318] text-[#F3F4F6]">
@@ -150,6 +225,7 @@ function PortalShell() {
           <StudentPortal
             preselectedClassId={preselectedClassId}
             authRoleRequest={authRoleRequest}
+            onPanelModeChange={handlePortalModeSync}
           />
         )}
       </div>

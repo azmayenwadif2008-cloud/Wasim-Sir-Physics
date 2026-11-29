@@ -37,9 +37,14 @@ import { StudentProfileResults } from './StudentProfileResults';
 interface StudentPortalProps {
   preselectedClassId?: string | null;
   authRoleRequest?: { role: 'student' | 'admin'; seq: number } | null;
+  onPanelModeChange?: (role: 'student' | 'admin') => void;
 }
 
-export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPortalProps) {
+export function StudentPortal({
+  preselectedClassId,
+  authRoleRequest,
+  onPanelModeChange,
+}: StudentPortalProps) {
   const {
     // Student & public track
     user,
@@ -98,6 +103,10 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
   const [panelMode, setPanelMode] = useState<'student' | 'admin'>(
     authRoleRequest?.role ?? 'student',
   );
+  const switchPanelMode = (nextRole: 'student' | 'admin') => {
+    setPanelMode(nextRole);
+    onPanelModeChange?.(nextRole);
+  };
   const [studentAuthMode, setStudentAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [adminAuthMode, setAdminAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
 
@@ -430,7 +439,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
               <button
                 type="button"
                 onClick={() => {
-                  setPanelMode('student');
+                  switchPanelMode('student');
                   clearAuthFeedback();
                   clearAdminAuthFeedback();
                 }}
@@ -445,7 +454,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
               <button
                 type="button"
                 onClick={() => {
-                  setPanelMode('admin');
+                  switchPanelMode('admin');
                   clearAuthFeedback();
                   clearAdminAuthFeedback();
                 }}
@@ -1317,7 +1326,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPanelMode('student')}
+                  onClick={() => switchPanelMode('student')}
                   className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg cursor-pointer"
                 >
                   <UserCheck className="w-3.5 h-3.5" />
@@ -1401,7 +1410,7 @@ export function StudentPortal({ preselectedClassId, authRoleRequest }: StudentPo
               </button>
               <button
                 type="button"
-                onClick={() => setPanelMode('student')}
+                onClick={() => switchPanelMode('student')}
                 className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg cursor-pointer"
               >
                 <UserCheck className="w-3.5 h-3.5" />

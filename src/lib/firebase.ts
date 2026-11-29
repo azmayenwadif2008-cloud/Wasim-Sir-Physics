@@ -1,5 +1,11 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  indexedDBLocalPersistence,
+  setPersistence,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -16,6 +22,14 @@ export const auth = getAuth(app);
 
 export const adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
 export const adminAuth = getAuth(adminApp);
+
+// Keep both sessions locally persisted across reloads (Student 12h expiry is enforced in PortalContext; Admin stays logged in permanently until manual logout)
+void setPersistence(auth, indexedDBLocalPersistence).catch(() =>
+  setPersistence(auth, browserLocalPersistence).catch(() => {}),
+);
+void setPersistence(adminAuth, indexedDBLocalPersistence).catch(() =>
+  setPersistence(adminAuth, browserLocalPersistence).catch(() => {}),
+);
 
 export const googleProvider = new GoogleAuthProvider();
 
