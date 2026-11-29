@@ -6,9 +6,11 @@ import {
   Bell,
   BookOpen,
   Images,
+  PlayCircle,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
 import { ResilientImage } from './ResilientImage';
+import { StudentTutorialModal } from './StudentTutorialModal';
 
 export type ShowcasePageId =
   | 'home'
@@ -123,6 +125,7 @@ const SECTION_PAGES: {
 export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcaseProps) {
   const { isPaidStudent } = usePortal();
   const [heroCrowdAlt, setHeroCrowdAlt] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -175,8 +178,17 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
 
                   <button
                     type="button"
+                    onClick={() => setTutorialOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-pink-200 bg-[#181C24] border border-pink-500/40 hover:border-pink-400 hover:text-white rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <PlayCircle className="w-4 h-4 text-pink-300 shrink-0" />
+                    <span>বাংলা টিউটোরিয়াল ভিডিও</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => onOpenPage('campus-gallery')}
-                    className="inline-flex items-center gap-2 px-4 py-3.5 text-sm font-medium text-sky-300 hover:text-sky-200 hover:underline underline-offset-4 transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-sky-300 hover:text-sky-200 hover:underline underline-offset-4 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <span>১২টি দৃশ্যপট দেখো</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -344,6 +356,12 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
           </div>
         </div>
       </section>
+
+      <StudentTutorialModal
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        onStartPortal={() => onOpenPortal(undefined, 'student')}
+      />
     </main>
   );
 }

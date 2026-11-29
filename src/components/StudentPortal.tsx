@@ -17,6 +17,7 @@ import {
   MessageCircle,
   Phone,
   Play,
+  PlayCircle,
   Search,
   ShieldCheck,
   UserCheck,
@@ -33,6 +34,7 @@ import { AdminStudio } from './AdminStudio';
 import { NoticeMediaViewer } from './NoticeMediaViewer';
 import { ChapterEmbeddedLab } from './ProjectileLab';
 import { StudentProfileResults } from './StudentProfileResults';
+import { StudentTutorialModal } from './StudentTutorialModal';
 
 interface StudentPortalProps {
   preselectedClassId?: string | null;
@@ -145,6 +147,7 @@ export function StudentPortal({
   const [adminRefreshNote, setAdminRefreshNote] = useState<string | null>(null);
   const [showAdminPass, setShowAdminPass] = useState(false);
   const [loginMethodError, setLoginMethodError] = useState<string | null>(null);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
 
   // Student workspace state
@@ -157,6 +160,8 @@ export function StudentPortal({
   const [emptyLabChapter, setEmptyLabChapter] = useState<number>(3);
 
   const videoPlayerRef = useRef<HTMLDivElement>(null);
+  const lastHandledRoleSeqRef = useRef<number>(0);
+  const appliedPreselectRef = useRef<string | null>(null);
 
   const handleSelectClass = (lec: RecordedClass) => {
     setSelectedClass(lec);
@@ -181,8 +186,14 @@ export function StudentPortal({
   const hasVaultAccess = isPaidStudent;
 
   useEffect(() => {
-    if (authRoleRequest && authRoleRequest.seq > 0) {
+    if (
+      authRoleRequest &&
+      authRoleRequest.seq > 0 &&
+      authRoleRequest.seq !== lastHandledRoleSeqRef.current
+    ) {
+      lastHandledRoleSeqRef.current = authRoleRequest.seq;
       setPanelMode(authRoleRequest.role);
+      setLoginMethodError(null);
       clearAuthFeedback();
       clearAdminAuthFeedback();
       if (preselectedClassId && authRoleRequest.role === 'student') {
@@ -190,8 +201,7 @@ export function StudentPortal({
       }
     }
   }, [
-    authRoleRequest?.seq,
-    authRoleRequest?.role,
+    authRoleRequest,
     preselectedClassId,
     clearAuthFeedback,
     clearAdminAuthFeedback,
@@ -239,14 +249,18 @@ export function StudentPortal({
       setSelectedClass(null);
       return;
     }
-    if (preselectedClassId) {
+    if (preselectedClassId && appliedPreselectRef.current !== preselectedClassId) {
       const found = classes.find((c) => c.id === preselectedClassId);
       if (found) {
+        appliedPreselectRef.current = preselectedClassId;
         setSelectedClass(found);
         setChapterFilter(found.chapterNumber);
         setPortalTab('classroom');
         return;
       }
+    }
+    if (!preselectedClassId) {
+      appliedPreselectRef.current = null;
     }
     if (!selectedClass || !classes.some((c) => c.id === selectedClass.id)) {
       const ch1First = classes.find((c) => c.chapterNumber === 1) ?? classes[0];
@@ -665,6 +679,15 @@ export function StudentPortal({
                       প্রি-রেজিস্টার্ড শিক্ষার্থীরা প্রথমবার মোবাইল নাম্বার + পছন্দের পাসওয়ার্ড দিয়ে লগইন করেই পরের ধাপে পাসওয়ার্ড রিসেটের জন্য আসল <strong className="text-white">Gmail</strong> যুক্ত করতে পারবে।
                     </div>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => setTutorialOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-pink-200 bg-[#0C0E13] border border-pink-500/40 hover:border-pink-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                  >
+                    <PlayCircle className="w-4 h-4 text-pink-300 shrink-0" />
+                    <span>নতুন স্টুডেন্ট? ১ মিনিটের বাংলা ভিডিও টিউটোরিয়াল দেখো</span>
+                  </button>
 
                   {/* Login vs 1st Time Registration Switch */}
                   {studentAuthMode !== 'forgot' && (
@@ -1327,6 +1350,10 @@ export function StudentPortal({
             </div>
           </div>
         </div>
+        <StudentTutorialModal
+          open={tutorialOpen}
+          onClose={() => setTutorialOpen(false)}
+        />
       </section>
     );
   };

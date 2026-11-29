@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   confirmPasswordReset,
   createUserWithEmailAndPassword,
@@ -1234,18 +1234,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     };
   }, [adminAuthReady, isAdmin, isBootstrapAdmin]);
 
-  const clearAuthFeedback = () => {
+  const clearAuthFeedback = useCallback(() => {
     setAuthError(null);
     setForcedReauthNotice(false);
     setLegacyVerifiedSuccessEmail(null);
     setNeedsEmailProviderEnable(false);
-  };
+  }, []);
 
-  const clearAdminAuthFeedback = () => {
+  const clearAdminAuthFeedback = useCallback(() => {
     setAdminAuthError(null);
     setAdminNeedsEmailProviderEnable(false);
     setAdminExistingEmailConflict(null);
-  };
+  }, []);
 
   const signInWithGoogle = async () => {
     clearAuthFeedback();
@@ -1589,9 +1589,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const verifyStudentPasswordResetCode = async (oobCode: string): Promise<string> => {
+  const verifyStudentPasswordResetCode = useCallback(async (oobCode: string): Promise<string> => {
     return verifyPasswordResetCode(auth, oobCode);
-  };
+  }, []);
 
   const confirmStudentPasswordReset = async (oobCode: string, newPassword: string) => {
     clearAuthFeedback();
@@ -1969,15 +1969,27 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (decision === 'approved') {
-      batch.set(doc(adminDb, 'admins', request.uid), {
-        uid: request.uid,
-        email: request.email.trim().toLowerCase(),
-        displayName: request.displayName.trim().slice(0, 100),
-        phone: request.phone.trim().slice(0, 24),
-        approvedByUid: adminUser.uid,
-        createdAt: now,
-        updatedAt: now,
-      });
+      const adminRef = doc(adminDb, 'admins', request.uid);
+      const existingAdminSnap = await getDoc(adminRef);
+      if (existingAdminSnap.exists()) {
+        batch.update(adminRef, {
+          email: request.email.trim().toLowerCase(),
+          displayName: request.displayName.trim().slice(0, 100),
+          phone: request.phone.trim().slice(0, 24),
+          approvedByUid: adminUser.uid,
+          updatedAt: now,
+        });
+      } else {
+        batch.set(adminRef, {
+          uid: request.uid,
+          email: request.email.trim().toLowerCase(),
+          displayName: request.displayName.trim().slice(0, 100),
+          phone: request.phone.trim().slice(0, 24),
+          approvedByUid: adminUser.uid,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
     } else {
       batch.delete(doc(adminDb, 'admins', request.uid));
     }
@@ -2052,7 +2064,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     await signOut(adminAuth);
   };
 
-  const fetchClassStream = async (classId: string): Promise<ClassStream | null> => {
+  const fetchClassStream = useCallback(async (classId: string): Promise<ClassStream | null> => {
     const path = `classStreams/${classId}`;
     try {
       const snap = await getDoc(doc(db, 'classStreams', classId));
@@ -2060,7 +2072,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, path, auth.currentUser);
     }
-  };
+  }, []);
 
   const fetchAdminClassStream = async (classId: string): Promise<ClassStream | null> => {
     const path = `classStreams/${classId}`;
