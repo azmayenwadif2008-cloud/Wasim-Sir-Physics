@@ -21,12 +21,12 @@ import {
   ShieldCheck,
   SkipBack,
   SkipForward,
+  Sparkles,
   UserCheck,
   Video,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
+import { backgroundTune } from '../lib/backgroundTune';
 
 export interface TutorialStep {
   id: string;
@@ -43,7 +43,26 @@ export interface TutorialStep {
   urlPath: string;
 }
 
-const TUTORIAL_STEPS: TutorialStep[] = [
+export const TUTORIAL_STEPS: TutorialStep[] = [
+  {
+    id: 'intro-welcome',
+    stepNumber: 0,
+    titleBn: 'ওয়াসিম স্যার ফিজিক্সে স্বাগতম · ডিজিটাল প্ল্যাটফর্ম গাইড',
+    shortLabelBn: 'স্বাগতম ও পরিচিতি',
+    targetLabelBn: 'এইচএসসি ফিজিক্স গাইড',
+    durationSec: 8,
+    subtitleBn:
+      'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের স্বাগতম। এই ভিডিওতে ওয়েবসাইট ব্যবহারের নিয়ম ধাপে ধাপে দেখানো হচ্ছে।',
+    narrationBn:
+      'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের সবাইকে স্বাগতম। এই ভিডিওতে আমরা ধাপে ধাপে দেখবো কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে লগইন করবে এবং অধ্যায়ভিত্তিক ক্লাস, বোর্ড নোট ও রেজাল্ট দেখবে।',
+    highlights: [
+      'ওয়াসিম স্যার ফিজিক্স ডিজিটাল ক্লাসরুম ও অনলাইন পোর্টালে স্বাগতম।',
+      'রেজিস্ট্রেশন, লগইন, ক্লাস ও রেজাল্ট দেখার পূর্ণ নিয়ম এই ভিডিওতে দেখানো হচ্ছে।',
+    ],
+    accentHex: '#EC4899',
+    badgeText: 'শুরু · স্বাগতম ও পরিচিতি',
+    urlPath: 'wasimsirphysics.web.app',
+  },
   {
     id: 'enter-portal',
     stepNumber: 1,
@@ -160,9 +179,9 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   },
 ];
 
-const TOTAL_DURATION_SEC = TUTORIAL_STEPS.reduce((sum, s) => sum + s.durationSec, 0);
+export const TOTAL_DURATION_SEC = TUTORIAL_STEPS.reduce((sum, s) => sum + s.durationSec, 0);
 
-function formatTimestamp(sec: number): string {
+export function formatTimestamp(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
   const mins = Math.floor(s / 60);
   const rem = s % 60;
@@ -850,7 +869,7 @@ interface HighlightBoxProps {
   className?: string;
 }
 
-function HighlightTargetBox({
+export function HighlightTargetBox({
   active,
   label,
   accent = 'pink',
@@ -934,7 +953,6 @@ export function StudentTutorialModal({
 }: StudentTutorialModalProps) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [voiceSupportNote, setVoiceSupportNote] = useState<string | null>(null);
   const [exportingVideo, setExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
@@ -968,6 +986,7 @@ export function StudentTutorialModal({
   const stopSpeech = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      backgroundTune.setDucked(false);
     }
   }, []);
 
@@ -977,6 +996,8 @@ export function StudentTutorialModal({
       return;
     }
     window.speechSynthesis.cancel();
+    backgroundTune.setDucked(true);
+
     const utterance = new SpeechSynthesisUtterance(step.narrationBn);
     const voices = window.speechSynthesis.getVoices();
     const bnVoice =
@@ -990,27 +1011,41 @@ export function StudentTutorialModal({
       utterance.lang = 'bn-BD';
       setVoiceSupportNote('ডিভাইসে বাংলা ভয়েস প্যাক না থাকলে সাবটাইটেল দেখে অনুসরণ করো।');
     }
-    utterance.rate = 0.96;
+    utterance.rate = 0.94;
+
+    utterance.onend = () => {
+      backgroundTune.setDucked(false);
+    };
+    utterance.onerror = () => {
+      backgroundTune.setDucked(false);
+    };
+
     window.speechSynthesis.speak(utterance);
   }, []);
 
   useEffect(() => {
     if (!open) {
       stopSpeech();
+      backgroundTune.stop();
       lastSpokenStepRef.current = -1;
       return;
     }
     setElapsedSec(0);
     setIsPlaying(true);
     setExportStatus(null);
+    backgroundTune.start();
   }, [open, stopSpeech]);
 
   useEffect(() => {
     if (!open || !isPlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
+      stopSpeech();
+      backgroundTune.stop();
       return;
     }
+
+    backgroundTune.start();
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -1036,20 +1071,18 @@ export function StudentTutorialModal({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
     };
-  }, [open, isPlaying]);
+  }, [open, isPlaying, stopSpeech]);
 
   useEffect(() => {
-    if (!open || !voiceEnabled || !isPlaying) {
-      if (!voiceEnabled || !isPlaying) {
-        stopSpeech();
-      }
+    if (!open || !isPlaying) {
+      stopSpeech();
       return;
     }
     if (lastSpokenStepRef.current !== currentStepIdx) {
       lastSpokenStepRef.current = currentStepIdx;
       speakStep(currentStep);
     }
-  }, [open, voiceEnabled, isPlaying, currentStepIdx, currentStep, speakStep, stopSpeech]);
+  }, [open, isPlaying, currentStepIdx, currentStep, speakStep, stopSpeech]);
 
   useEffect(() => {
     if (!open) return;
@@ -1077,18 +1110,6 @@ export function StudentTutorialModal({
       return;
     }
     setIsPlaying((p) => !p);
-  };
-
-  const handleToggleVoice = () => {
-    const next = !voiceEnabled;
-    setVoiceEnabled(next);
-    if (next) {
-      lastSpokenStepRef.current = currentStepIdx;
-      speakStep(currentStep);
-    } else {
-      stopSpeech();
-      setVoiceSupportNote(null);
-    }
   };
 
   const handleDownloadWebmVideo = async () => {
@@ -1205,27 +1226,13 @@ export function StudentTutorialModal({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleToggleVoice}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
-                voiceEnabled
-                  ? 'bg-sky-400 text-slate-950 border-sky-300'
-                  : 'bg-[#181C24] text-slate-200 border-[#2E3442] hover:border-sky-400/70'
-              }`}
-            >
-              {voiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">
-                {voiceEnabled ? 'বাংলা ভয়েস চালু' : 'বাংলা ভয়েস অন করো'}
-              </span>
-            </button>
-            <button
-              type="button"
               disabled={exportingVideo}
               onClick={() => void handleDownloadWebmVideo()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-sm"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden md:inline">
-                {exportingVideo ? `তৈরি হচ্ছে ${exportProgress}%` : 'ভিডিও ডাউনলোড'}
+                {exportingVideo ? `তৈরি হচ্ছে ${exportProgress}%` : 'ভিডিও ডাউনলোড (HD)'}
               </span>
             </button>
             <button
@@ -1348,8 +1355,31 @@ export function StudentTutorialModal({
 
               {/* FULL WEBSITE SCREEN BODY PER STEP */}
               <div className="p-3 sm:p-4 min-h-[295px] sm:min-h-[330px] observatory-grid-bg flex flex-col justify-between gap-3">
-                {/* SCENE 1: ENTIRE HOMEPAGE */}
+                {/* SCENE 0: WELCOME & INTRO */}
                 {currentStepIdx === 0 && (
+                  <div className="my-auto text-center space-y-3 py-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-300 text-xs font-bold">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>স্বাগতম! এইচএসসি পদার্থবিজ্ঞান ডিজিটাল ক্লাসরুম</span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-md">
+                        ওয়াসিম স্যার ফিজিক্স
+                      </h3>
+                      <p className="text-xs sm:text-sm font-semibold text-sky-300">
+                        কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান
+                      </p>
+                    </div>
+
+                    <div className="max-w-md mx-auto p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-md text-xs text-slate-200 leading-relaxed">
+                      ১ মিনিটের এই ভিডিওতে দেখবে কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে লগইন করবে এবং অধ্যায়ভিত্তিক ক্লাস, বোর্ড নোট ও রেজাল্ট দেখবে।
+                    </div>
+                  </div>
+                )}
+
+                {/* SCENE 1: ENTIRE HOMEPAGE */}
+                {currentStepIdx === 1 && (
                   <div className="space-y-3 my-auto">
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
                       <div className="sm:col-span-7 bg-[#14171D]/90 border border-[#262B36] rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
@@ -1422,7 +1452,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 2: REGISTRATION INSIDE PORTAL PAGE */}
-                {currentStepIdx === 1 && (
+                {currentStepIdx === 2 && (
                   <div className="max-w-md w-full mx-auto bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden my-auto">
                     <div className="grid grid-cols-2 border-b border-[#262B36] bg-[#14171D] text-[11px] font-semibold">
                       <div className="py-2 text-center bg-[#181C24] text-purple-300 border-b-2 border-purple-400">
@@ -1489,7 +1519,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 3: GMAIL VERIFICATION & APPROVAL REQUEST FULL PAGE */}
-                {currentStepIdx === 2 && (
+                {currentStepIdx === 3 && (
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 my-auto items-stretch">
                     <div className="sm:col-span-6 bg-[#181C24] border border-[#262B36] rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
                       <div className="space-y-1.5">
@@ -1551,7 +1581,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 4: LOGIN TABS (MOBILE vs GMAIL) */}
-                {currentStepIdx === 3 && (
+                {currentStepIdx === 4 && (
                   <div className="max-w-md w-full mx-auto bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden my-auto">
                     <div className="grid grid-cols-2 border-b border-[#262B36] bg-[#14171D] text-[11px] font-semibold">
                       <div className="py-2 text-center bg-[#181C24] text-purple-300 border-b-2 border-purple-400">
@@ -1628,7 +1658,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 5: FULL CLASSROOM PAGE */}
-                {currentStepIdx === 4 && (
+                {currentStepIdx === 5 && (
                   <div className="space-y-2.5 my-auto">
                     {/* Workspace Tab Navigation */}
                     <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#181C24] border border-[#262B36] rounded-xl text-[11px] font-semibold">
@@ -1707,7 +1737,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 6: RESULTS, NOTICES & PHYSICS LAB */}
-                {currentStepIdx === 5 && (
+                {currentStepIdx === 6 && (
                   <div className="space-y-2.5 my-auto">
                     <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#181C24] border border-[#262B36] rounded-xl text-[11px] font-semibold">
                       <span className="px-2.5 py-1.5 rounded-lg text-slate-400">আমার ক্লাসরুম</span>

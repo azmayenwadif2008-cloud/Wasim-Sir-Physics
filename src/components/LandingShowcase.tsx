@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight,
   Atom,
@@ -11,6 +11,7 @@ import {
 import { usePortal } from '../context/PortalContext';
 import { ResilientImage } from './ResilientImage';
 import { StudentTutorialModal } from './StudentTutorialModal';
+import { EmbeddedTutorialPlayer } from './EmbeddedTutorialPlayer';
 
 export type ShowcasePageId =
   | 'home'
@@ -124,18 +125,7 @@ const SECTION_PAGES: {
 
 export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcaseProps) {
   const { isPaidStudent } = usePortal();
-  const [heroCrowdAlt, setHeroCrowdAlt] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setHeroCrowdAlt((v) => !v);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   return (
     <main className="observatory-grid-bg min-h-[calc(100vh-140px)]">
@@ -205,38 +195,15 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
               </div>
             </div>
 
-            {/* Right Architectural Visual Collage: Packed Hall + Integrated Trio */}
-            <div className="lg:col-span-6 flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenPage('campus-gallery', {
-                    galleryItemId: heroCrowdAlt ? 'sigma-hall' : 'auditorium-wide',
-                  })
-                }
-                className="group relative text-left h-[225px] sm:h-[250px] rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-sky-400/80 transition-colors cursor-pointer"
-              >
-                <ResilientImage
-                  src={
-                    heroCrowdAlt
-                      ? '/assets/aistudio/Screenshot_2026-11-26-08-18-39-665-edit_com.facebook.katana_b13b688f.jpg'
-                      : '/assets/aistudio/Screenshot_2026-11-26-08-22-52-654-edit_com.facebook.katana_4c3ab565.jpg'
-                  }
-                  alt="চকবাজার ক্যাম্পাসে শত শত শিক্ষার্থীর উপস্থিতিতে ওয়াসিম স্যারের ক্লাস"
-                  className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
-                  fallbackLabel="ওয়াসিম স্যার ফিজিক্স · পূর্ণাঙ্গ ক্লাসরুম"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C0E13] via-[#0C0E13]/75 to-transparent p-4 sm:p-5">
-                  <p className="text-[11px] font-medium text-pink-300 mb-0.5">
-                    মতি টাওয়ার (৫ম তলা), চকবাজার · পূর্ণাঙ্গ ক্লাসরুম
-                  </p>
-                  <p className="text-xs sm:text-sm font-medium text-slate-100">
-                    একসাথে শত শত শিক্ষার্থীর প্রাণবন্ত উপস্থিতি ও ৪কে স্মার্টবোর্ড পাঠদান।
-                  </p>
-                </div>
-              </button>
+            {/* Right Column: Live Animated Website Tutorial Player (Auto-running on Homepage) */}
+            <div className="lg:col-span-6 flex flex-col gap-3.5">
+              <EmbeddedTutorialPlayer
+                onOpenModal={() => setTutorialOpen(true)}
+                onOpenPortal={() => onOpenPortal(undefined, 'student')}
+              />
 
-              <div className="grid grid-cols-3 gap-3 flex-1 min-h-[195px] sm:min-h-[210px]">
+              {/* Achievement Badges & Classroom Photos Link */}
+              <div className="grid grid-cols-3 gap-2.5">
                 {HERO_HIGHLIGHTS.map((item) => (
                   <button
                     key={item.src}
@@ -244,7 +211,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                     onClick={() =>
                       onOpenPage('campus-gallery', { galleryItemId: item.id })
                     }
-                    className="group relative text-left rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-pink-400 transition-colors cursor-pointer"
+                    className="group relative text-left h-[105px] sm:h-[115px] rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-pink-400 transition-colors cursor-pointer"
                   >
                     <ResilientImage
                       src={item.src}
@@ -252,11 +219,11 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                       className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
                       fallbackLabel={item.sub}
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C0E13] via-[#0C0E13]/80 to-transparent p-2.5 sm:p-3">
-                      <p className="text-[11px] font-sans font-semibold text-pink-300 leading-tight tabular-nums">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C0E13] via-[#0C0E13]/85 to-transparent p-2">
+                      <p className="text-[10px] font-sans font-semibold text-pink-300 leading-tight tabular-nums">
                         {item.label}
                       </p>
-                      <p className="text-xs font-semibold text-slate-50 leading-tight mt-0.5 truncate">
+                      <p className="text-[11px] font-semibold text-slate-50 leading-tight mt-0.5 truncate">
                         {item.sub}
                       </p>
                     </div>
