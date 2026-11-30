@@ -1,16 +1,20 @@
-// Smart Bengali Voice Synthesis Engine with browser voice prioritization & auto-recovery
-// Ensures crisp, natural narration synchronized with background tune ducking and slide changes
+// Smart Bengali Voice Engine backed by pre-rendered natural Bengali narration MP3s
+// with Web Speech API fallback, slide-synced background tune ducking, and auto-stop on tab exit
 
 import { backgroundTune } from './backgroundTune';
 
 type VoiceStateListener = (speaking: boolean, voiceName: string | null) => void;
 
+const STEP_VOICE_URL = (stepNumber: number) =>
+  `/assets/tutorial-voice/step-${stepNumber}.mp3?v=m30y`;
+
 class SmartVoiceEngine {
   private bestVoice: SpeechSynthesisVoice | null = null;
-  private voicesLoaded = false;
   private isSpeaking = false;
   private currentUtterance: SpeechSynthesisUtterance | null = null;
   private keepAliveTimer: number | null = null;
+  private startWatchdogTimer: number | null = null;
+  private voiceAudio: HTMLAudioElement | null = null;
   private listeners: Set<VoiceStateListener> = new Set();
 
   constructor() {
@@ -22,6 +26,19 @@ class SmartVoiceEngine {
         };
       }
     }
+    if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+      const stopOnBackground = () => {
+        if (document.hidden) {
+          this.cancel();
+        }
+      };
+      const forceStop = () => {
+        this.cancel();
+      };
+      document.addEventListener('visibilitychange', stopOnBackground);
+      window.addEventListener('pagehide', forceStop);
+      window.addEventListener('beforeunload', forceStop);
+    }
   }
 
   private initVoices() {
@@ -29,14 +46,6 @@ class SmartVoiceEngine {
     const voices = window.speechSynthesis.getVoices();
     if (!voices || voices.length === 0) return;
 
-    this.voicesLoaded = true;
-
-    // Prioritize natural Bengali voices:
-    // 1. Google বাংলা (Google Bengali - very natural & smooth)
-    // 2. Microsoft Bashir / Tanishaa (Natural Bengali)
-    // 3. Bangladeshi locale bn-BD
-    // 4. Any Bengali locale bn / bn-IN
-    // 5. High-quality natural fallback if device lacks Bengali engine
     const googleBn = voices.find(
       (v) =>
         v.lang.toLowerCase().startsWith('bn') &&
@@ -53,38 +62,120 @@ class SmartVoiceEngine {
     this.bestVoice = googleBn || msBn || bdVoice || anyBn || null;
   }
 
-  private startWatchdogTimer: number | null = null;
-
-  // Pre-unlock speech and WebAudio on user interaction without canceling active narration
-  public unlockAudio(initialText?: string) {
+  public unlockAudio(initialText?: string, stepNumber?: number) {
     backgroundTune.start();
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined') return;
 
     this.initVoices();
-    try {
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
+
+    if (initialText && !this.isSpeaking) {
+      this.speak(initialText, { stepNumber });
+      return;
+    }
+
+    if ('speechSynthesis' in window) {
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        if (!this.isSpeaking && !window.speechSynthesis.speaking) {
+          const dummy = new SpeechSynthesisUtterance(' ');
+          dummy.volume = 0.01;
+          dummy.rate = 2.0;
+          window.speechSynthesis.speak(dummy);
+        }
+      } catch {
+        // Ignore warmup errors
       }
-      if (initialText && !this.isSpeaking) {
-        // Clear any stale pre-gesture utterance queued before user interaction
-        window.speechSynthesis.cancel();
-        this.speak(initialText);
-        return;
-      }
-      if (!this.isSpeaking && !window.speechSynthesis.speaking) {
-        const dummy = new SpeechSynthesisUtterance(' ');
-        dummy.volume = 0.01;
-        dummy.rate = 2.0;
-        window.speechSynthesis.speak(dummy);
-      }
-    } catch {
-      // Ignore warmup errors
     }
   }
 
   public speak(
     text: string,
     options?: {
+      stepNumber?: number;
+      durationSec?: number;
+      onStart?: () => void;
+      onEnd?: () => void;
+    },
+  ) {
+    if (typeof window === 'undefined') {
+      options?.onEnd?.();
+      return;
+    }
+
+    this.cancel();
+
+    // Prefer studio-rendered Bengali MP3 narration for reliable cross-browser & mobile playback
+    if (typeof options?.stepNumber === 'number' && typeof Audio !== 'undefined') {
+      this.playStepAudioFile(options.stepNumber, text, options);
+      return;
+    }
+
+    this.speakWithSpeechSynthesis(text, options);
+  }
+
+  private playStepAudioFile(
+    stepNumber: number,
+    fallbackText: string,
+    options?: {
+      stepNumber?: number;
+      durationSec?: number;
+      onStart?: () => void;
+      onEnd?: () => void;
+    },
+  ) {
+    const audio = new Audio(STEP_VOICE_URL(stepNumber));
+    audio.preload = 'auto';
+    audio.volume = 1.0;
+    audio.setAttribute('playsinline', '');
+    this.voiceAudio = audio;
+
+    let finished = false;
+
+    audio.onplay = () => {
+      if (this.voiceAudio !== audio || finished) return;
+      backgroundTune.setDucked(true);
+      this.isSpeaking = true;
+      this.notify();
+      options?.onStart?.();
+    };
+
+    audio.onended = () => {
+      if (this.voiceAudio !== audio || finished) return;
+      finished = true;
+      this.cleanup();
+      options?.onEnd?.();
+    };
+
+    audio.onerror = () => {
+      if (this.voiceAudio !== audio || finished) return;
+      finished = true;
+      this.cleanup();
+      this.speakWithSpeechSynthesis(fallbackText, options);
+    };
+
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          if (this.voiceAudio !== audio || finished) return;
+          finished = true;
+          this.cleanup();
+          // If autoplay blocked before user interaction, leave background tune unducked until gesture unlock
+          backgroundTune.setDucked(false);
+        });
+      }
+    } catch {
+      this.cleanup();
+      this.speakWithSpeechSynthesis(fallbackText, options);
+    }
+  }
+
+  private speakWithSpeechSynthesis(
+    text: string,
+    options?: {
+      durationSec?: number;
       onStart?: () => void;
       onEnd?: () => void;
     },
@@ -94,10 +185,7 @@ class SmartVoiceEngine {
       return;
     }
 
-    this.cancel();
     this.initVoices();
-
-    // Duck background music cleanly so smart voice stands out at full power
     backgroundTune.setDucked(true);
 
     const utterance = new SpeechSynthesisUtterance(text);
@@ -111,12 +199,10 @@ class SmartVoiceEngine {
       utterance.lang = 'bn-BD';
     }
 
-    // Natural, clear pacing ("smart voice") at maximum TTS volume
-    utterance.rate = 0.93;
-    utterance.pitch = 1.02;
+    utterance.rate = 1.35;
+    utterance.pitch = 0.92;
     utterance.volume = 1.0;
 
-    // If browser blocks pre-gesture TTS without firing onstart/onerror, restore tune to 100% of 400%
     this.startWatchdogTimer = window.setTimeout(() => {
       if (!started && this.currentUtterance === utterance) {
         backgroundTune.setDucked(false);
@@ -134,16 +220,14 @@ class SmartVoiceEngine {
       this.notify();
       options?.onStart?.();
 
-      // Chrome speech timeout workaround: periodically call resume so long texts don't cut off
       if (this.keepAliveTimer !== null) clearInterval(this.keepAliveTimer);
       this.keepAliveTimer = window.setInterval(() => {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
-            window.speechSynthesis.pause();
+          if (window.speechSynthesis.speaking) {
             window.speechSynthesis.resume();
           }
         }
-      }, 8000);
+      }, 4000);
     };
 
     utterance.onend = () => {
@@ -165,6 +249,16 @@ class SmartVoiceEngine {
   }
 
   public cancel() {
+    if (this.voiceAudio) {
+      try {
+        this.voiceAudio.pause();
+        this.voiceAudio.currentTime = 0;
+        this.voiceAudio.src = '';
+      } catch {
+        // Ignore teardown errors
+      }
+      this.voiceAudio = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -174,6 +268,14 @@ class SmartVoiceEngine {
   private cleanup() {
     this.isSpeaking = false;
     this.currentUtterance = null;
+    if (this.voiceAudio) {
+      try {
+        this.voiceAudio.pause();
+      } catch {
+        // Ignore
+      }
+      this.voiceAudio = null;
+    }
     if (this.startWatchdogTimer !== null) {
       clearTimeout(this.startWatchdogTimer);
       this.startWatchdogTimer = null;
@@ -191,7 +293,7 @@ class SmartVoiceEngine {
   }
 
   public getVoiceName(): string {
-    return this.bestVoice?.name || 'Smart Bengali Voice (Auto)';
+    return this.bestVoice?.name || 'Smart Bengali Voice (HD)';
   }
 
   public subscribe(listener: VoiceStateListener): () => void {

@@ -57,15 +57,13 @@
     />
     <meta name="twitter:image" content="https://wasimsirphysics.dpdns.org/assets/aistudio/FB_IMG_1795659603663_7edf188f.jpg" />
 
-    <!-- Dynamic Canonical & OG URL override for preview environments -->
+    <!-- Canonical URL always points strictly to primary custom domain wasimsirphysics.dpdns.org -->
     <script>
       (function () {
-        if (window.location.hostname !== 'wasimsirphysics.dpdns.org') {
-          var canonicalUrl = window.location.origin + window.location.pathname;
-          var canonicalEl = document.querySelector('link[rel="canonical"]');
-          if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
-          var ogUrl = document.querySelector('meta[property="og:url"]');
-          if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+        var h = window.location.hostname || '';
+        if (h.endsWith('.vercel.app') || h.endsWith('.web.app') || h.endsWith('.run.app')) {
+          var robotsMeta = document.querySelector('meta[name="robots"]');
+          if (robotsMeta) robotsMeta.setAttribute('content', 'noindex, nofollow');
         }
       })();
     </script>

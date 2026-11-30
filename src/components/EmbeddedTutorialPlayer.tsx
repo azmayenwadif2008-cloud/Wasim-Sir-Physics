@@ -6,7 +6,6 @@ import {
   Bell,
   CheckCircle2,
   ChevronRight,
-  Download,
   ExternalLink,
   FileText,
   KeyRound,
@@ -80,7 +79,10 @@ export function EmbeddedTutorialPlayer({
 
   const speakCurrentStep = useCallback((step: TutorialStep) => {
     backgroundTune.playSlideChime();
-    smartVoice.speak(step.narrationBn);
+    smartVoice.speak(step.narrationBn, {
+      stepNumber: step.audioStepNumber,
+      durationSec: step.durationSec,
+    });
   }, []);
 
   const unlockAudio = useCallback(() => {
@@ -90,59 +92,68 @@ export function EmbeddedTutorialPlayer({
     }
     if (!smartVoice.getIsSpeaking() && effectivePlaying) {
       backgroundTune.playSlideChime();
-      smartVoice.unlockAudio(currentStep.narrationBn);
+      smartVoice.unlockAudio(currentStep.narrationBn, currentStep.audioStepNumber);
     } else {
       smartVoice.unlockAudio();
     }
-  }, [currentStep.narrationBn, effectivePlaying]);
+  }, [currentStep.narrationBn, currentStep.audioStepNumber, effectivePlaying]);
 
-  // Keep sound ON by default: start immediately on open and auto-resume silently on any user/browser activity
+  // Keep sound ON by default: start immediately on open and auto-resume silently on user gesture while active
   useEffect(() => {
     if (!effectivePlaying) return;
 
-    backgroundTune.start();
+    if (!document.hidden) {
+      backgroundTune.start();
+    }
 
     const tryResumeAudio = () => {
+      if (document.hidden) return;
       unlockAudio();
       window.setTimeout(() => {
         if (backgroundTune.isAudioAudibleNow() && backgroundTune.isContextRunning()) {
-          detach();
+          detachGestures();
         }
       }, 180);
     };
 
-    const onVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible' && !backgroundTune.isAudioAudibleNow()) {
-        backgroundTune.start();
-      }
-    };
-
     const events = ['click', 'touchend', 'pointerup', 'mouseup', 'keydown', 'pointerdown', 'touchstart'] as const;
 
-    const detach = () => {
+    const detachGestures = () => {
       events.forEach((ev) => {
         document.removeEventListener(ev, tryResumeAudio, true);
       });
-      window.removeEventListener('focus', onVisibilityOrFocus);
-      window.removeEventListener('pageshow', onVisibilityOrFocus);
-      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
 
     if (!backgroundTune.isAudioAudibleNow() || !backgroundTune.isContextRunning()) {
       events.forEach((ev) => {
         document.addEventListener(ev, tryResumeAudio, { capture: true, passive: true });
       });
-      window.addEventListener('focus', onVisibilityOrFocus);
-      window.addEventListener('pageshow', onVisibilityOrFocus);
-      document.addEventListener('visibilitychange', onVisibilityOrFocus);
     }
 
-    return detach;
+    return detachGestures;
   }, [effectivePlaying, unlockAudio]);
 
-  // Stop audio cleanly if EmbeddedTutorialPlayer unmounts (e.g., user navigates away from home)
+  // Immediately stop tune, voice, and video if user exits via Home button, switches app/tab, or backgrounds page
   useEffect(() => {
+    const stopAllOnLeave = () => {
+      smartVoice.cancel();
+      backgroundTune.stop();
+      setIsPlaying(false);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopAllOnLeave();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', stopAllOnLeave);
+    window.addEventListener('beforeunload', stopAllOnLeave);
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', stopAllOnLeave);
+      window.removeEventListener('beforeunload', stopAllOnLeave);
       smartVoice.cancel();
       backgroundTune.stop();
     };
@@ -159,6 +170,7 @@ export function EmbeddedTutorialPlayer({
     }
 
     backgroundTune.start();
+    let holdElapsed = 0;
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -168,7 +180,22 @@ export function EmbeddedTutorialPlayer({
       lastFrameTimeRef.current = now;
 
       setElapsedSec((prev) => {
+        const activeIdx = stepOffsets.findIndex((item) => prev < item.end);
+        const currentEnd =
+          activeIdx === -1 ? TOTAL_DURATION_SEC : stepOffsets[activeIdx].end;
         const next = prev + delta;
+
+        // Wait until current slide's narration finishes (max 6s safety cap) so voice never cuts off
+        if (
+          next >= currentEnd - 0.04 &&
+          smartVoice.getIsSpeaking() &&
+          holdElapsed < 6
+        ) {
+          holdElapsed += delta;
+          return Math.max(prev, currentEnd - 0.04);
+        }
+
+        holdElapsed = 0;
         // Loop back to Step 0 when whole tutorial finishes
         if (next >= TOTAL_DURATION_SEC) {
           lastSpokenStepRef.current = -1;
@@ -185,7 +212,7 @@ export function EmbeddedTutorialPlayer({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
     };
-  }, [effectivePlaying, stopSpeech]);
+  }, [effectivePlaying, stepOffsets, stopSpeech]);
 
   // Synchronize audio chime & smart voiceover whenever step advances
   useEffect(() => {
@@ -205,7 +232,7 @@ export function EmbeddedTutorialPlayer({
     } else {
       backgroundTune.initContext();
       backgroundTune.start();
-      smartVoice.unlockAudio(currentStep.narrationBn);
+      smartVoice.unlockAudio(currentStep.narrationBn, currentStep.audioStepNumber);
       lastSpokenStepRef.current = -1;
     }
   };
@@ -320,7 +347,7 @@ export function EmbeddedTutorialPlayer({
               <div className="px-3 py-1 bg-[#101422] border-b border-white/5 flex items-center justify-between gap-1 text-[10px] text-slate-400 shrink-0">
                 <div className="flex items-center gap-1 min-w-0">
                   <Lock className="w-2.5 h-2.5 text-green-400" />
-                  <span className="font-mono text-[10px] text-slate-200 truncate">wasimsirphysics.web.app</span>
+                  <span className="font-mono text-[10px] text-slate-200 truncate">wasimsirphysics.dpdns.org</span>
                 </div>
                 <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-500/30 font-semibold">
                   SSL ✓
@@ -330,7 +357,7 @@ export function EmbeddedTutorialPlayer({
               {/* Mobile Viewport Content Area */}
               <div className="flex-1 overflow-hidden p-2.5 flex flex-col justify-between bg-gradient-to-b from-[#0D111E] to-[#070912]">
                 {/* SCENE 0: STUDENT WELCOME & INTRO */}
-                {currentStepIdx === 0 && (
+                {currentStep.id === 'intro-welcome' && (
                   <div className="my-auto text-center space-y-2.5 py-1">
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-500 to-sky-400 flex items-center justify-center shadow-[0_0_24px_rgba(99,102,241,0.55)]">
                       <Atom className="w-7 h-7 text-white" />
@@ -446,8 +473,8 @@ export function EmbeddedTutorialPlayer({
                   </div>
                 )}
 
-                {/* SCENE 3: MOBILE GMAIL VERIFICATION & APPROVAL */}
-                {currentStepIdx === 3 && (
+                {/* SCENE: MOBILE GMAIL VERIFICATION & APPROVAL */}
+                {currentStep.id === 'verify-approve' && (
                   <div className="my-auto space-y-2 text-left">
                     {/* Simulated Mobile Notification */}
                     <div className="p-1.5 rounded-lg bg-sky-950/80 border border-sky-500/50 flex items-center gap-1.5 text-[9px] text-sky-200">
@@ -483,8 +510,8 @@ export function EmbeddedTutorialPlayer({
                   </div>
                 )}
 
-                {/* SCENE 4: MOBILE UNIFIED LOGIN (MOBILE OR GMAIL IN ONE FIELD) */}
-                {currentStepIdx === 4 && (
+                {/* SCENE: MOBILE UNIFIED LOGIN (MOBILE OR GMAIL IN ONE FIELD) */}
+                {currentStep.id === 'login-tabs' && (
                   <div className="my-auto space-y-2 text-left">
                     <div className="text-[10px] font-bold text-slate-200 text-center">
                       একই ঘরে মোবাইল নাম্বার অথবা Gmail দিয়ে লগইন
@@ -522,8 +549,8 @@ export function EmbeddedTutorialPlayer({
                   </div>
                 )}
 
-                {/* SCENE 5: MOBILE CLASSROOM & BOARD PDF */}
-                {currentStepIdx === 5 && (
+                {/* SCENE: MOBILE CLASSROOM & BOARD PDF */}
+                {currentStep.id === 'classroom' && (
                   <div className="my-auto space-y-2 text-left">
                     {/* Video Card */}
                     <div className="p-2 rounded-xl bg-slate-950 border border-slate-700 space-y-1.5">
@@ -552,8 +579,8 @@ export function EmbeddedTutorialPlayer({
                   </div>
                 )}
 
-                {/* SCENE 6: MOBILE RESULTS & HELPLINE */}
-                {currentStepIdx === 6 && (
+                {/* SCENE: MOBILE RESULTS & HELPLINE */}
+                {currentStep.id === 'results-notices' && (
                   <div className="my-auto space-y-2 text-left">
                     <div className="p-2 rounded-xl bg-slate-950 border border-pink-500/60 space-y-0.5">
                       <div className="text-[9px] font-bold text-pink-300">ব্যক্তিগত পরীক্ষার রেজাল্ট</div>
@@ -635,28 +662,11 @@ export function EmbeddedTutorialPlayer({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
 
-            {/* Step jump buttons */}
-            <div className="flex items-center gap-1">
-              {TUTORIAL_STEPS.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => jumpToStep(idx)}
-                  title={s.titleBn}
-                  className={`w-6 h-6 rounded-md text-[10px] font-mono font-bold flex items-center justify-center transition-colors cursor-pointer ${
-                    idx === currentStepIdx
-                      ? 'bg-purple-600 text-white ring-2 ring-purple-400 shadow-sm'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {idx}
-                </button>
-              ))}
-            </div>
+
           </div>
 
           {/* Action CTAs */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={onOpenModal}

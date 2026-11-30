@@ -26,9 +26,14 @@ if (fs.existsSync(distDir)) {
   );
 }
 
-app.use((_req, res) => {
+app.use((req, res) => {
+  const host = (req.hostname || '').toLowerCase();
+  if (host.endsWith('.run.app') || host.endsWith('.vercel.app') || host.endsWith('.web.app')) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
   if (fs.existsSync(indexPath)) {
     res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Link', '<https://wasimsirphysics.dpdns.org/>; rel="canonical"');
     res.sendFile(indexPath);
     return;
   }

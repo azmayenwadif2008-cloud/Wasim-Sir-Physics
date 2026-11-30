@@ -6,7 +6,6 @@ import {
   Bell,
   BookOpen,
   CheckCircle2,
-  Download,
   FileText,
   Home,
   Images,
@@ -32,6 +31,7 @@ import { smartVoice } from '../lib/smartVoice';
 export interface TutorialStep {
   id: string;
   stepNumber: number;
+  audioStepNumber: number;
   titleBn: string;
   shortLabelBn: string;
   targetLabelBn: string;
@@ -48,10 +48,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'intro-welcome',
     stepNumber: 0,
+    audioStepNumber: 0,
     titleBn: 'ওয়াসিম স্যার ফিজিক্সে স্বাগতম · ডিজিটাল প্ল্যাটফর্ম গাইড',
     shortLabelBn: 'স্বাগতম ও পরিচিতি',
     targetLabelBn: 'এইচএসসি ফিজিক্স গাইড',
-    durationSec: 8,
+    durationSec: 18,
     subtitleBn:
       'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের স্বাগতম। এই ভিডিওতে মোবাইল স্ক্রিনে ওয়েবসাইট ব্যবহারের নিয়ম ধাপে ধাপে দেখানো হচ্ছে।',
     narrationBn:
@@ -62,34 +63,36 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     accentHex: '#EC4899',
     badgeText: 'শুরু · স্বাগতম ও পরিচিতি',
-    urlPath: 'wasimsirphysics.web.app',
+    urlPath: 'wasimsirphysics.dpdns.org',
   },
   {
     id: 'enter-portal',
     stepNumber: 1,
+    audioStepNumber: 1,
     titleBn: 'হোমপেজ থেকে "স্টুডেন্ট প্যানেল"-এ প্রবেশ',
     shortLabelBn: 'হোমপেজ → স্টুডেন্ট প্যানেল',
     targetLabelBn: 'এখানে ক্লিক করে ঢোকো',
-    durationSec: 9,
+    durationSec: 8,
     subtitleBn:
       'পুরো ওয়েবসাইটের উপরের ডানদিকে "স্টুডেন্ট প্যানেল" বাটনে অথবা হিরো অংশের "স্টুডেন্ট রেজিস্ট্রেশন / লগইন" বক্সে ক্লিক করো।',
     narrationBn:
-      'আসসালামু আলাইকুম। ওয়াসিম স্যার ফিজিক্স ওয়েবসাইটে স্বাগতম। প্রথমে পুরো ওয়েবসাইটের উপরের ডানদিকে স্টুডেন্ট প্যানেল বাটনে অথবা মাঝে স্টুডেন্ট রেজিস্ট্রেশন বাটনে ক্লিক করো।',
+      'প্রথমে পুরো ওয়েবসাইটের উপরের ডানদিকে স্টুডেন্ট প্যানেল বাটনে অথবা মাঝে স্টুডেন্ট রেজিস্ট্রেশন বাটনে ক্লিক করো।',
     highlights: [
       'উপরের নেভিগেশন বারে হোম, ইন্সট্রাক্টর, গ্যালারি, নোটিশ, পাঠ্যক্রম ও ফিজিক্স ল্যাব সবার জন্য খোলা।',
       'ক্লাস, নোট ও রেজাল্টের জন্য বক্স করা "স্টুডেন্ট প্যানেল" বাটনে প্রবেশ করতে হবে।',
     ],
     accentHex: '#A855F7',
     badgeText: 'ধাপ ১ · ওয়েবসাইট নেভিগেশন',
-    urlPath: 'wasimsirphysics.web.app',
+    urlPath: 'wasimsirphysics.dpdns.org',
   },
   {
     id: 'register',
     stepNumber: 2,
+    audioStepNumber: 2,
     titleBn: '"নতুন রেজিস্ট্রেশন" ট্যাবে ক্লিক ও ফর্ম পূরণ',
     shortLabelBn: 'নতুন রেজিস্ট্রেশন',
     targetLabelBn: 'নতুন শিক্ষার্থী হলে এখানে ঢোকো',
-    durationSec: 10,
+    durationSec: 13,
     subtitleBn:
       'পোর্টাল পেজে "নতুন রেজিস্ট্রেশন" ট্যাব বক্সে ক্লিক করে নাম, অফিসের ১১ ডিজিট মোবাইল নাম্বার, আসল Gmail ও পাসওয়ার্ড দিয়ে সাবমিট করো।',
     narrationBn:
@@ -100,15 +103,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     accentHex: '#F472B6',
     badgeText: 'ধাপ ২ · রেজিস্ট্রেশন ফর্ম',
-    urlPath: 'wasimsirphysics.web.app/portal',
+    urlPath: 'wasimsirphysics.dpdns.org/portal',
   },
   {
     id: 'verify-approve',
     stepNumber: 3,
+    audioStepNumber: 3,
     titleBn: 'Gmail ভেরিফিকেশন ও অ্যাপ্রুভাল নিশ্চিতকরণ',
     shortLabelBn: 'ভেরিফিকেশন বক্স',
     targetLabelBn: 'ভেরিফাই করে এই বাটনে চাপ দাও',
-    durationSec: 9,
+    durationSec: 12,
     subtitleBn:
       'তোমার Gmail ইনবক্স (বা Spam) থেকে লিংকে ক্লিক করো, তারপর ওয়েবসাইটের বক্স করা "আমি ভেরিফাই করেছি (এগিয়ে যাও)" বাটনে চাপ দাও।',
     narrationBn:
@@ -119,15 +123,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     accentHex: '#38BDF8',
     badgeText: 'ধাপ ৩ · Gmail ও অ্যাপ্রুভাল',
-    urlPath: 'wasimsirphysics.web.app/verify',
+    urlPath: 'wasimsirphysics.dpdns.org/verify',
   },
   {
     id: 'login-tabs',
     stepNumber: 4,
+    audioStepNumber: 4,
     titleBn: 'একই ঘরে "মোবাইল নাম্বার" অথবা "Gmail" দিয়ে লগইন',
     shortLabelBn: 'মোবাইল / Gmail লগইন',
     targetLabelBn: 'মোবাইল বা Gmail দিয়ে ঢোকো',
-    durationSec: 9,
+    durationSec: 13,
     subtitleBn:
       '"স্টুডেন্ট লগইন" প্যানেলে একই ঘরে মোবাইল নাম্বার অথবা Gmail লিখে পাসওয়ার্ড দিয়ে সরাসরি প্রবেশ করা যায়!',
     narrationBn:
@@ -138,15 +143,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     accentHex: '#22C55E',
     badgeText: 'ধাপ ৪ · সহজ লগইন',
-    urlPath: 'wasimsirphysics.web.app/login',
+    urlPath: 'wasimsirphysics.dpdns.org/login',
   },
   {
     id: 'classroom',
     stepNumber: 5,
+    audioStepNumber: 5,
     titleBn: '"আমার ক্লাসরুম"-এ অধ্যায়, ভিডিও ও Board PDF',
     shortLabelBn: 'ক্লাসরুম ও নোট বক্স',
     targetLabelBn: 'ক্লাস ও PDF দেখতে এখানে ক্লিক করো',
-    durationSec: 10,
+    durationSec: 12,
     subtitleBn:
       'ড্যাশবোর্ডে ঢুকে "আমার ক্লাসরুম" ট্যাবে অধ্যায় সিলেক্ট করো, ডানদিক থেকে লেকচার বেছে ভিডিও দেখো এবং "বোর্ড নোট PDF" ডাউনলোড করো।',
     narrationBn:
@@ -157,15 +163,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     accentHex: '#38BDF8',
     badgeText: 'ধাপ ৫ · রেকর্ডেড ক্লাসরুম',
-    urlPath: 'wasimsirphysics.web.app/classroom',
+    urlPath: 'wasimsirphysics.dpdns.org/classroom',
   },
   {
     id: 'results-notices',
     stepNumber: 6,
+    audioStepNumber: 6,
     titleBn: '"প্রোফাইল ও রেজাল্ট", "ব্যাচ নোটিশ" ও "ফিজিক্স ল্যাব"',
     shortLabelBn: 'রেজাল্ট, নোটিশ ও ল্যাব',
     targetLabelBn: 'রেজাল্ট ও নোটিশ দেখতে এখানে যাও',
-    durationSec: 9,
+    durationSec: 13,
     subtitleBn:
       'বক্স করা "প্রোফাইল ও রেজাল্ট" ট্যাবে CQ/MCQ নম্বর দেখো, "ব্যাচ নোটিশ"-এ পরীক্ষার রুটিন দেখো আর প্র্যাকটিসের জন্য "ফিজিক্স ল্যাব"-এ ঢোকো।',
     narrationBn:
@@ -176,7 +183,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     accentHex: '#EC4899',
     badgeText: 'ধাপ ৬ · রেজাল্ট, নোটিশ ও ল্যাব',
-    urlPath: 'wasimsirphysics.web.app/profile',
+    urlPath: 'wasimsirphysics.dpdns.org/profile',
   },
 ];
 
@@ -312,7 +319,7 @@ function drawCanvasFocusBox(
   ctx.restore();
 }
 
-function drawTutorialFrameToCanvas(
+export function drawTutorialFrameToCanvas(
   ctx: CanvasRenderingContext2D,
   stepIndex: number,
   localProgress: number,
@@ -992,9 +999,6 @@ export function StudentTutorialModal({
   const [isPlaying, setIsPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [voiceSupportNote, setVoiceSupportNote] = useState<string | null>(null);
-  const [exportingVideo, setExportingVideo] = useState(false);
-  const [exportProgress, setExportProgress] = useState(0);
-  const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   const lastSpokenStepRef = useRef<number>(-1);
   const wasOpenRef = useRef<boolean>(false);
@@ -1029,6 +1033,8 @@ export function StudentTutorialModal({
   const speakStep = useCallback((step: TutorialStep) => {
     backgroundTune.playSlideChime();
     smartVoice.speak(step.narrationBn, {
+      stepNumber: step.audioStepNumber,
+      durationSec: step.durationSec,
       onEnd: () => {
         setVoiceSupportNote(null);
       },
@@ -1047,7 +1053,6 @@ export function StudentTutorialModal({
     wasOpenRef.current = true;
     setElapsedSec(0);
     setIsPlaying(true);
-    setExportStatus(null);
     backgroundTune.start();
   }, [open, stopSpeech]);
 
@@ -1062,6 +1067,7 @@ export function StudentTutorialModal({
     }
 
     backgroundTune.start();
+    let holdElapsed = 0;
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -1071,7 +1077,22 @@ export function StudentTutorialModal({
       lastFrameTimeRef.current = now;
 
       setElapsedSec((prev) => {
+        const activeIdx = stepOffsets.findIndex((item) => prev < item.end);
+        const currentEnd =
+          activeIdx === -1 ? TOTAL_DURATION_SEC : stepOffsets[activeIdx].end;
         const next = prev + delta;
+
+        // Wait until current slide's narration finishes (max 6s safety cap) so words never get cut off
+        if (
+          next >= currentEnd - 0.04 &&
+          smartVoice.getIsSpeaking() &&
+          holdElapsed < 6
+        ) {
+          holdElapsed += delta;
+          return Math.max(prev, currentEnd - 0.04);
+        }
+
+        holdElapsed = 0;
         if (next >= TOTAL_DURATION_SEC) {
           setIsPlaying(false);
           return TOTAL_DURATION_SEC;
@@ -1087,7 +1108,7 @@ export function StudentTutorialModal({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
     };
-  }, [open, isPlaying, stopSpeech]);
+  }, [open, isPlaying, stepOffsets, stopSpeech]);
 
   useEffect(() => {
     if (!open) return;
@@ -1108,8 +1129,26 @@ export function StudentTutorialModal({
         onClose();
       }
     };
+    const stopAllOnBackground = () => {
+      smartVoice.cancel();
+      backgroundTune.stop();
+      setIsPlaying(false);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopAllOnBackground();
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', stopAllOnBackground);
+    window.addEventListener('beforeunload', stopAllOnBackground);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', stopAllOnBackground);
+      window.removeEventListener('beforeunload', stopAllOnBackground);
+    };
   }, [open, onClose]);
 
   const jumpToStep = (idx: number) => {
@@ -1127,96 +1166,6 @@ export function StudentTutorialModal({
       return;
     }
     setIsPlaying((p) => !p);
-  };
-
-  const handleDownloadWebmVideo = async () => {
-    if (exportingVideo) return;
-    if (typeof document === 'undefined' || typeof MediaRecorder === 'undefined') {
-      setExportStatus('এই ব্রাউজারে সরাসরি ভিডিও ডাউনলোড সাপোর্ট নেই — Chrome বা Edge ব্যবহার করো।');
-      return;
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1280;
-    canvas.height = 720;
-    const ctx = canvas.getContext('2d');
-    if (!ctx || typeof canvas.captureStream !== 'function') {
-      setExportStatus('ক্যানভাস ভিডিও রেন্ডার করা যায়নি।');
-      return;
-    }
-
-    const mimeTypes = [
-      'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
-      'video/webm',
-    ];
-    const supportedMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m));
-    if (!supportedMime) {
-      setExportStatus('এই ব্রাউজার WebM ভিডিও এনকোডিং সাপোর্ট করে না।');
-      return;
-    }
-
-    setExportingVideo(true);
-    setExportProgress(0);
-    setExportStatus('পূর্ণ ওয়েবসাইট গাইড ভিডিও (HD) তৈরি হচ্ছে...');
-
-    try {
-      const stream = canvas.captureStream(30);
-      const recorder = new MediaRecorder(stream, {
-        mimeType: supportedMime,
-        videoBitsPerSecond: 2_800_000,
-      });
-      const chunks: BlobPart[] = [];
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunks.push(ev.data);
-      };
-
-      const donePromise = new Promise<void>((resolve) => {
-        recorder.onstop = () => resolve();
-      });
-
-      recorder.start(250);
-
-      const exportStepSec = 4;
-      const exportTotalSec = TUTORIAL_STEPS.length * exportStepSec;
-      const fps = 25;
-      const totalFrames = exportTotalSec * fps;
-
-      for (let frame = 0; frame <= totalFrames; frame++) {
-        const tSec = frame / fps;
-        const idx = Math.min(
-          TUTORIAL_STEPS.length - 1,
-          Math.floor(tSec / exportStepSec),
-        );
-        const localProg = (tSec - idx * exportStepSec) / exportStepSec;
-        drawTutorialFrameToCanvas(ctx, idx, localProg, tSec / exportTotalSec);
-        if (frame % 8 === 0) {
-          setExportProgress(Math.round((frame / totalFrames) * 100));
-        }
-        await new Promise((r) => window.setTimeout(r, 1000 / fps));
-      }
-
-      recorder.stop();
-      await donePromise;
-      stream.getTracks().forEach((t) => t.stop());
-
-      const blob = new Blob(chunks, { type: supportedMime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'wasim-sir-physics-full-website-guide-bangla.webm';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-      setExportProgress(100);
-      setExportStatus('টিউটোরিয়াল ভিডিও ডাউনলোড সম্পন্ন হয়েছে! এখন WhatsApp বা Facebook গ্রুপে শেয়ার করতে পারবে।');
-    } catch {
-      setExportStatus('ভিডিও ফাইল তৈরি করতে সমস্যা হয়েছে — সরাসরি প্লেয়ার থেকে টিউটোরিয়াল দেখো।');
-    } finally {
-      setExportingVideo(false);
-    }
   };
 
   if (!open) return null;
@@ -1243,17 +1192,6 @@ export function StudentTutorialModal({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              disabled={exportingVideo}
-              onClick={() => void handleDownloadWebmVideo()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-sm"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">
-                {exportingVideo ? `তৈরি হচ্ছে ${exportProgress}%` : 'ভিডিও ডাউনলোড (HD)'}
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => {
                 stopSpeech();
                 onClose();
@@ -1266,13 +1204,9 @@ export function StudentTutorialModal({
           </div>
         </div>
 
-        {(voiceSupportNote || exportStatus) && (
+        {voiceSupportNote && (
           <div className="px-4 sm:px-6 py-2 bg-[#181C24] border-b border-[#262B36] text-xs">
-            {exportStatus ? (
-              <span className="text-green-300 font-medium">{exportStatus}</span>
-            ) : (
-              <span className="text-sky-300">{voiceSupportNote}</span>
-            )}
+            <span className="text-sky-300">{voiceSupportNote}</span>
           </div>
         )}
 
@@ -1304,14 +1238,14 @@ export function StudentTutorialModal({
                 </span>
 
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  {currentStepIdx > 0 && (
+                  {currentStep.id !== 'intro-welcome' && (
                     <span className="px-2 py-1 text-[10px] font-semibold text-slate-300 bg-[#181C24] border border-[#2E3442] rounded-md whitespace-nowrap">
                       ← হোমপেজ
                     </span>
                   )}
 
                   <HighlightTargetBox
-                    active={currentStepIdx === 1 && localStepProgress < 0.55}
+                    active={false}
                     label="১. এখানে ক্লিক করে ঢোকো"
                     accent="purple"
                     labelPosition="bottom"
@@ -1330,11 +1264,11 @@ export function StudentTutorialModal({
                 </div>
               </div>
 
-              {/* Miniature Public Section Navigation Bar (shown on Homepage or when referencing Labs/Notices) */}
-              {(currentStepIdx === 1 || currentStepIdx === 6) && (
+              {/* Miniature Public Section Navigation Bar */}
+              {currentStep.id === 'results-notices' && (
                 <div className="px-3 py-1.5 bg-[#14171D] border-b border-[#262B36] flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar">
                   {[
-                    { id: 'home', label: 'হোম', icon: Home, active: currentStepIdx === 1 },
+                    { id: 'home', label: 'হোম', icon: Home, active: false },
                     { id: 'inst', label: 'ইন্সট্রাক্টর', icon: Award, active: false },
                     { id: 'gal', label: 'গ্যালারি', icon: Images, active: false },
                     { id: 'not', label: 'নোটিশ', icon: Bell, active: false },
@@ -1357,7 +1291,7 @@ export function StudentTutorialModal({
                   })}
 
                   <HighlightTargetBox
-                    active={currentStepIdx === 6 && localStepProgress >= 0.72}
+                    active={currentStep.id === 'results-notices' && localStepProgress >= 0.72}
                     label="সিমুলেশনের জন্য ফিজিক্স ল্যাব"
                     accent="sky"
                     labelPosition="bottom"
@@ -1373,7 +1307,7 @@ export function StudentTutorialModal({
               {/* FULL WEBSITE SCREEN BODY PER STEP */}
               <div className="p-3 sm:p-4 min-h-[295px] sm:min-h-[330px] observatory-grid-bg flex flex-col justify-between gap-3">
                 {/* SCENE 0: WELCOME & INTRO */}
-                {currentStepIdx === 0 && (
+                {currentStep.id === 'intro-welcome' && (
                   <div className="my-auto text-center space-y-3 py-4">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-300 text-xs font-bold">
                       <Sparkles className="w-3.5 h-3.5" />
@@ -1535,8 +1469,8 @@ export function StudentTutorialModal({
                   </div>
                 )}
 
-                {/* SCENE 3: GMAIL VERIFICATION & APPROVAL REQUEST FULL PAGE */}
-                {currentStepIdx === 3 && (
+                {/* SCENE: GMAIL VERIFICATION & APPROVAL REQUEST FULL PAGE */}
+                {currentStep.id === 'verify-approve' && (
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 my-auto items-stretch">
                     <div className="sm:col-span-6 bg-[#181C24] border border-[#262B36] rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
                       <div className="space-y-1.5">
@@ -1597,8 +1531,8 @@ export function StudentTutorialModal({
                   </div>
                 )}
 
-                {/* SCENE 4: UNIFIED LOGIN INPUT (MOBILE OR GMAIL) */}
-                {currentStepIdx === 4 && (
+                {/* SCENE: UNIFIED LOGIN INPUT (MOBILE OR GMAIL) */}
+                {currentStep.id === 'login-tabs' && (
                   <div className="max-w-md w-full mx-auto bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden my-auto">
                     <div className="grid grid-cols-2 border-b border-[#262B36] bg-[#14171D] text-[11px] font-semibold">
                       <div className="py-2 text-center bg-[#181C24] text-purple-300 border-b-2 border-purple-400">
@@ -1660,8 +1594,8 @@ export function StudentTutorialModal({
                   </div>
                 )}
 
-                {/* SCENE 5: FULL CLASSROOM PAGE */}
-                {currentStepIdx === 5 && (
+                {/* SCENE: FULL CLASSROOM PAGE */}
+                {currentStep.id === 'classroom' && (
                   <div className="space-y-2.5 my-auto">
                     {/* Workspace Tab Navigation */}
                     <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#181C24] border border-[#262B36] rounded-xl text-[11px] font-semibold">
@@ -1739,8 +1673,8 @@ export function StudentTutorialModal({
                   </div>
                 )}
 
-                {/* SCENE 6: RESULTS, NOTICES & PHYSICS LAB */}
-                {currentStepIdx === 6 && (
+                {/* SCENE: RESULTS, NOTICES & PHYSICS LAB */}
+                {currentStep.id === 'results-notices' && (
                   <div className="space-y-2.5 my-auto">
                     <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#181C24] border border-[#262B36] rounded-xl text-[11px] font-semibold">
                       <span className="px-2.5 py-1.5 rounded-lg text-slate-400">আমার ক্লাসরুম</span>
