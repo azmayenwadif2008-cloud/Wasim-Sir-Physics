@@ -35,17 +35,21 @@ import {
 } from './StudentTutorialModal';
 
 interface EmbeddedTutorialPlayerProps {
+  suspended?: boolean;
   onOpenModal: () => void;
   onOpenPortal: () => void;
 }
 
 export function EmbeddedTutorialPlayer({
+  suspended = false,
   onOpenModal,
   onOpenPortal,
 }: EmbeddedTutorialPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(() => backgroundTune.getIsAutoplayBlocked());
 
+  const effectivePlaying = isPlaying && !suspended;
   const lastSpokenStepRef = useRef<number>(-1);
   const rafRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number | null>(null);
@@ -82,50 +86,74 @@ export function EmbeddedTutorialPlayer({
 
   const unlockAudio = useCallback(() => {
     backgroundTune.initContext();
-    if (isPlaying) {
+    if (effectivePlaying) {
       backgroundTune.start();
     }
-    if (!smartVoice.getIsSpeaking() && isPlaying) {
+    if (!smartVoice.getIsSpeaking() && effectivePlaying) {
       backgroundTune.playSlideChime();
       smartVoice.unlockAudio(currentStep.narrationBn);
     } else {
       smartVoice.unlockAudio();
     }
-  }, [currentStep.narrationBn, isPlaying]);
+  }, [currentStep.narrationBn, effectivePlaying]);
 
-  // Keep sound ON by default and auto-resume AudioContext/voice on first valid gesture until running
   useEffect(() => {
-    let unlocked = backgroundTune.isContextRunning();
-    if (unlocked) return;
+    return backgroundTune.subscribeBlockState(setAutoplayBlocked);
+  }, []);
 
-    const handleFirstInteraction = () => {
+  // Keep sound ON by default: attempt immediate start + attach capture-phase listeners until browser audio is audibly playing
+  useEffect(() => {
+    if (!effectivePlaying) return;
+
+    backgroundTune.start();
+
+    const tryResumeAudio = () => {
       unlockAudio();
       window.setTimeout(() => {
-        if (backgroundTune.isContextRunning()) {
-          unlocked = true;
+        if (backgroundTune.isAudioAudibleNow() && backgroundTune.isContextRunning()) {
           detach();
         }
-      }, 150);
+      }, 180);
     };
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible' && !backgroundTune.isAudioAudibleNow()) {
+        backgroundTune.start();
+      }
+    };
+
+    const events = ['click', 'touchend', 'pointerup', 'mouseup', 'keydown', 'pointerdown', 'touchstart'] as const;
 
     const detach = () => {
-      window.removeEventListener('pointerdown', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
-      window.removeEventListener('touchstart', handleFirstInteraction);
-      window.removeEventListener('click', handleFirstInteraction);
+      events.forEach((ev) => {
+        document.removeEventListener(ev, tryResumeAudio, true);
+      });
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
 
-    window.addEventListener('pointerdown', handleFirstInteraction);
-    window.addEventListener('keydown', handleFirstInteraction);
-    window.addEventListener('touchstart', handleFirstInteraction);
-    window.addEventListener('click', handleFirstInteraction);
+    if (!backgroundTune.isAudioAudibleNow() || !backgroundTune.isContextRunning()) {
+      events.forEach((ev) => {
+        document.addEventListener(ev, tryResumeAudio, { capture: true, passive: true });
+      });
+      window.addEventListener('focus', onVisibilityOrFocus);
+      document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    }
 
     return detach;
-  }, [unlockAudio]);
+  }, [effectivePlaying, unlockAudio]);
+
+  // Stop audio cleanly if EmbeddedTutorialPlayer unmounts (e.g., user navigates away from home)
+  useEffect(() => {
+    return () => {
+      smartVoice.cancel();
+      backgroundTune.stop();
+    };
+  }, []);
 
   // Main playback loop (runs continuously)
   useEffect(() => {
-    if (!isPlaying) {
+    if (!effectivePlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
       stopSpeech();
@@ -160,16 +188,16 @@ export function EmbeddedTutorialPlayer({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
     };
-  }, [isPlaying, stopSpeech]);
+  }, [effectivePlaying, stopSpeech]);
 
   // Synchronize audio chime & smart voiceover whenever step advances
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!effectivePlaying) return;
     if (lastSpokenStepRef.current !== currentStepIdx) {
       lastSpokenStepRef.current = currentStepIdx;
       speakCurrentStep(currentStep);
     }
-  }, [isPlaying, currentStepIdx, currentStep, speakCurrentStep]);
+  }, [effectivePlaying, currentStepIdx, currentStep, speakCurrentStep]);
 
   const handleTogglePlay = () => {
     const next = !isPlaying;
@@ -178,8 +206,9 @@ export function EmbeddedTutorialPlayer({
       stopSpeech();
       backgroundTune.stop();
     } else {
-      unlockAudio();
+      backgroundTune.initContext();
       backgroundTune.start();
+      smartVoice.unlockAudio(currentStep.narrationBn);
       lastSpokenStepRef.current = -1;
     }
   };
@@ -195,7 +224,14 @@ export function EmbeddedTutorialPlayer({
   };
 
   return (
-    <div className="relative rounded-2xl p-2.5 sm:p-4 bg-gradient-to-b from-[#16192E] via-[#0E1220] to-[#080B14] border-2 border-indigo-500/60 shadow-[0_16px_50px_rgba(99,102,241,0.22)] ring-1 ring-white/10 flex flex-col justify-between overflow-hidden">
+    <div
+      onClick={() => {
+        if (effectivePlaying && (!backgroundTune.isAudioAudibleNow() || autoplayBlocked)) {
+          unlockAudio();
+        }
+      }}
+      className="relative rounded-2xl p-2.5 sm:p-4 bg-gradient-to-b from-[#16192E] via-[#0E1220] to-[#080B14] border-2 border-indigo-500/60 shadow-[0_16px_50px_rgba(99,102,241,0.22)] ring-1 ring-white/10 flex flex-col justify-between overflow-hidden"
+    >
       {/* Top Video Chassis Bar */}
       <div className="px-3 py-2.5 bg-[#0A0D18]/90 backdrop-blur-md rounded-xl border border-indigo-400/25 flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 min-w-0">
@@ -245,6 +281,13 @@ export function EmbeddedTutorialPlayer({
             </span>
           </div>
         </div>
+
+        {/* Non-blocking Tap-to-Unblock hint ONLY if browser strictly blocked initial autoplay before first gesture */}
+        {effectivePlaying && autoplayBlocked && (
+          <div className="mt-2 mx-auto z-20 px-3 py-1 rounded-full bg-amber-500/95 text-slate-950 text-[11px] font-bold shadow-lg animate-pulse cursor-pointer">
+            🔊 টিউন ও ভয়েস শুনতে স্ক্রিনে একবার ট্যাপ করো
+          </div>
+        )}
 
         {/* Paused Overlay */}
         {!isPlaying && (

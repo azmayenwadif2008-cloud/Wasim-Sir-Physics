@@ -997,6 +997,7 @@ export function StudentTutorialModal({
   const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   const lastSpokenStepRef = useRef<number>(-1);
+  const wasOpenRef = useRef<boolean>(false);
   const rafRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number | null>(null);
 
@@ -1036,11 +1037,14 @@ export function StudentTutorialModal({
 
   useEffect(() => {
     if (!open) {
-      stopSpeech();
-      backgroundTune.stop();
-      lastSpokenStepRef.current = -1;
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        stopSpeech();
+        lastSpokenStepRef.current = -1;
+      }
       return;
     }
+    wasOpenRef.current = true;
     setElapsedSec(0);
     setIsPlaying(true);
     setExportStatus(null);
@@ -1048,7 +1052,8 @@ export function StudentTutorialModal({
   }, [open, stopSpeech]);
 
   useEffect(() => {
-    if (!open || !isPlaying) {
+    if (!open) return;
+    if (!isPlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
       stopSpeech();
@@ -1085,7 +1090,8 @@ export function StudentTutorialModal({
   }, [open, isPlaying, stopSpeech]);
 
   useEffect(() => {
-    if (!open || !isPlaying) {
+    if (!open) return;
+    if (!isPlaying) {
       stopSpeech();
       return;
     }

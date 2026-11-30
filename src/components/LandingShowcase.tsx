@@ -136,6 +136,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
             {/* Live Animated Website Tutorial Player (Auto-running on Homepage) */}
             <div className="lg:col-span-6 flex flex-col gap-3.5 order-first lg:order-2">
               <EmbeddedTutorialPlayer
+                suspended={tutorialOpen}
                 onOpenModal={() => setTutorialOpen(true)}
                 onOpenPortal={() => onOpenPortal(undefined, 'student')}
               />

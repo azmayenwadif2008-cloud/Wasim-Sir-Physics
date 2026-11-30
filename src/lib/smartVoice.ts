@@ -53,6 +53,8 @@ class SmartVoiceEngine {
     this.bestVoice = googleBn || msBn || bdVoice || anyBn || null;
   }
 
+  private startWatchdogTimer: number | null = null;
+
   // Pre-unlock speech and WebAudio on user interaction without canceling active narration
   public unlockAudio(initialText?: string) {
     backgroundTune.start();
@@ -64,6 +66,8 @@ class SmartVoiceEngine {
         window.speechSynthesis.resume();
       }
       if (initialText && !this.isSpeaking) {
+        // Clear any stale pre-gesture utterance queued before user interaction
+        window.speechSynthesis.cancel();
         this.speak(initialText);
         return;
       }
@@ -98,6 +102,7 @@ class SmartVoiceEngine {
 
     const utterance = new SpeechSynthesisUtterance(text);
     this.currentUtterance = utterance;
+    let started = false;
 
     if (this.bestVoice) {
       utterance.voice = this.bestVoice;
@@ -111,7 +116,20 @@ class SmartVoiceEngine {
     utterance.pitch = 1.02;
     utterance.volume = 1.0;
 
+    // If browser blocks pre-gesture TTS without firing onstart/onerror, restore tune to 100% of 400%
+    this.startWatchdogTimer = window.setTimeout(() => {
+      if (!started && this.currentUtterance === utterance) {
+        backgroundTune.setDucked(false);
+      }
+    }, 700);
+
     utterance.onstart = () => {
+      started = true;
+      if (this.startWatchdogTimer !== null) {
+        clearTimeout(this.startWatchdogTimer);
+        this.startWatchdogTimer = null;
+      }
+      backgroundTune.setDucked(true);
       this.isSpeaking = true;
       this.notify();
       options?.onStart?.();
@@ -156,6 +174,10 @@ class SmartVoiceEngine {
   private cleanup() {
     this.isSpeaking = false;
     this.currentUtterance = null;
+    if (this.startWatchdogTimer !== null) {
+      clearTimeout(this.startWatchdogTimer);
+      this.startWatchdogTimer = null;
+    }
     if (this.keepAliveTimer !== null) {
       clearInterval(this.keepAliveTimer);
       this.keepAliveTimer = null;
