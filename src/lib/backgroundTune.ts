@@ -1,6 +1,6 @@
 // Web Audio API based inspirational cinematic background tune for Wasim Sir Physics
-// Uplifting, motivational chord progression with harmonious arpeggios
-// Zero external dependencies, 100% offline-resilient, automatic ducking during voiceover
+// Uplifting, motivational chord progression with mobile-clear melody & 400% boost
+// Zero external dependencies, 100% offline-resilient, automatic smart ducking during voiceover
 
 type TuneListener = (isPlaying: boolean) => void;
 
@@ -9,10 +9,13 @@ class BackgroundTuneEngine {
   private masterGain: GainNode | null = null;
   private isPlaying = false;
   private loopTimer: number | null = null;
+  private lastScheduledCycleAt = 0;
   private listeners: Set<TuneListener> = new Set();
-  // Fuller, richer volume per user request ("arektu boro koro")
-  private normalVolume = 0.34;
-  private duckedVolume = 0.12;
+
+  // 400% boosted loudness for mobile 100% speaker playback
+  private normalVolume = 1.0;
+  private duckedVolume = 0.55;
+  private boosterMultiplier = 4.0;
   private isDucked = false;
 
   public initContext(): boolean {
@@ -25,22 +28,60 @@ class BackgroundTuneEngine {
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx
+        .resume()
+        .then(() => {
+          if (this.isPlaying && this.ctx && this.masterGain) {
+            const targetVol = this.isDucked ? this.duckedVolume : this.normalVolume;
+            this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this.masterGain.gain.setValueAtTime(targetVol, this.ctx.currentTime);
+            // If loop hadn't scheduled an active cycle since resume, kick one off immediately
+            if (this.ctx.currentTime - this.lastScheduledCycleAt > 2 || this.lastScheduledCycleAt === 0) {
+              this.restartLoopFromNow();
+            }
+          }
+        })
+        .catch(() => {});
     }
     if (!this.masterGain && this.ctx) {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.setValueAtTime(this.normalVolume, this.ctx.currentTime);
 
-      // Warm cinematic lowpass filter
+      // Mobile speaker clarity: slight presence boost around 1.4 kHz + open 5 kHz top
+      const presenceBoost = this.ctx.createBiquadFilter();
+      presenceBoost.type = 'peaking';
+      presenceBoost.frequency.setValueAtTime(1400, this.ctx.currentTime);
+      presenceBoost.Q.setValueAtTime(0.9, this.ctx.currentTime);
+      presenceBoost.gain.setValueAtTime(4.5, this.ctx.currentTime);
+
       const masterFilter = this.ctx.createBiquadFilter();
       masterFilter.type = 'lowpass';
-      masterFilter.frequency.setValueAtTime(2200, this.ctx.currentTime);
-      masterFilter.Q.setValueAtTime(0.8, this.ctx.currentTime);
+      masterFilter.frequency.setValueAtTime(5200, this.ctx.currentTime);
+      masterFilter.Q.setValueAtTime(0.6, this.ctx.currentTime);
 
-      this.masterGain.connect(masterFilter);
-      masterFilter.connect(this.ctx.destination);
+      // 400% volume booster stage
+      const boosterGain = this.ctx.createGain();
+      boosterGain.gain.setValueAtTime(this.boosterMultiplier, this.ctx.currentTime);
+
+      // Gentle broadcast limiter so 400% loudness stays clean without crackling
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.setValueAtTime(-2, this.ctx.currentTime);
+      limiter.knee.setValueAtTime(6, this.ctx.currentTime);
+      limiter.ratio.setValueAtTime(4, this.ctx.currentTime);
+      limiter.attack.setValueAtTime(0.002, this.ctx.currentTime);
+      limiter.release.setValueAtTime(0.1, this.ctx.currentTime);
+
+      this.masterGain.connect(presenceBoost);
+      presenceBoost.connect(masterFilter);
+      masterFilter.connect(boosterGain);
+      boosterGain.connect(limiter);
+      limiter.connect(this.ctx.destination);
     }
     return true;
+  }
+
+  public isContextRunning(): boolean {
+    return Boolean(this.ctx && this.ctx.state === 'running');
   }
 
   // Crisp transition chime when slide or step changes
@@ -51,15 +92,15 @@ class BackgroundTuneEngine {
     // Tone 1: D5 (587.33 Hz)
     const osc1 = this.ctx.createOscillator();
     const gain1 = this.ctx.createGain();
-    osc1.type = 'sine';
+    osc1.type = 'triangle';
     osc1.frequency.setValueAtTime(587.33, now);
     gain1.gain.setValueAtTime(0.001, now);
-    gain1.gain.linearRampToValueAtTime(0.09, now + 0.02);
-    gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    gain1.gain.linearRampToValueAtTime(0.36, now + 0.02);
+    gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
     osc1.connect(gain1);
     gain1.connect(this.masterGain);
     osc1.start(now);
-    osc1.stop(now + 0.36);
+    osc1.stop(now + 0.39);
 
     // Tone 2: A5 (880.00 Hz)
     const osc2 = this.ctx.createOscillator();
@@ -67,15 +108,43 @@ class BackgroundTuneEngine {
     osc2.type = 'triangle';
     osc2.frequency.setValueAtTime(880.0, now + 0.08);
     gain2.gain.setValueAtTime(0.001, now + 0.08);
-    gain2.gain.linearRampToValueAtTime(0.08, now + 0.1);
-    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    gain2.gain.linearRampToValueAtTime(0.32, now + 0.1);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
     osc2.connect(gain2);
     gain2.connect(this.masterGain);
     osc2.start(now + 0.08);
-    osc2.stop(now + 0.46);
+    osc2.stop(now + 0.49);
   }
 
-  // Play an inspirational warm synth pad chord
+  // Majestic coronation fanfare flourish for Ismail Hossain (The King 👑)
+  public playRoyalFanfare() {
+    if (!this.initContext() || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const fanfareNotes: [number, number, number][] = [
+      [293.66, now + 0.0, 0.22],
+      [369.99, now + 0.16, 0.22],
+      [440.0, now + 0.32, 0.26],
+      [587.33, now + 0.52, 0.9],
+      [739.99, now + 0.52, 0.9],
+    ];
+
+    fanfareNotes.forEach(([freq, t, dur]) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.45, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    });
+  }
+
+  // Play an inspirational warm synth pad chord with clear mid-range presence for mobile speakers
   private playInspirationalChord(freqs: number[], startTime: number, duration: number) {
     if (!this.ctx || !this.masterGain) return;
     freqs.forEach((freq, idx) => {
@@ -84,18 +153,16 @@ class BackgroundTuneEngine {
       const gain = this.ctx.createGain();
       const filter = this.ctx.createBiquadFilter();
 
-      // Blend sine for fundamental warmth and triangle for rich harmonic presence
-      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sawtooth';
       osc.frequency.setValueAtTime(freq, startTime);
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1100 + idx * 200, startTime);
+      filter.frequency.setValueAtTime(2200 + idx * 250, startTime);
 
-      // Uplifting swell envelope
-      const maxGain = (idx === 0 ? 0.08 : 0.06) / freqs.length;
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(maxGain, startTime + 0.8);
-      gain.gain.setValueAtTime(maxGain, startTime + duration - 0.9);
+      const maxGain = (idx === 0 ? 0.36 : 0.24) / freqs.length;
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(maxGain, startTime + 0.25);
+      gain.gain.setValueAtTime(maxGain, startTime + duration - 0.5);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
       osc.connect(filter);
@@ -107,39 +174,50 @@ class BackgroundTuneEngine {
     });
   }
 
-  // Play an inspirational bright piano / bell arpeggio note
-  private playArpeggioNote(freq: number, startTime: number, gainLevel = 0.08) {
+  // Play an inspirational bright lead / bell arpeggio note clearly audible on mobile
+  private playArpeggioNote(freq: number, startTime: number, gainLevel = 0.38) {
     if (!this.ctx || !this.masterGain) return;
     const osc = this.ctx.createOscillator();
+    const oscOver = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
+    const gainOver = this.ctx.createGain();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, startTime);
 
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(gainLevel, startTime + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 2.1);
+    // Subtle octave shimmer so small mobile speakers project the melody effortlessly
+    oscOver.type = 'sine';
+    oscOver.frequency.setValueAtTime(freq * 2, startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(gainLevel, startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.4);
+
+    gainOver.gain.setValueAtTime(0.001, startTime);
+    gainOver.gain.linearRampToValueAtTime(gainLevel * 0.35, startTime + 0.02);
+    gainOver.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.9);
 
     osc.connect(gain);
+    oscOver.connect(gainOver);
     gain.connect(this.masterGain);
+    gainOver.connect(this.masterGain);
 
     osc.start(startTime);
-    osc.stop(startTime + 2.2);
+    oscOver.start(startTime);
+    osc.stop(startTime + 1.45);
+    oscOver.stop(startTime + 0.95);
   }
 
   // Uplifting, motivational chord progression (16s cycle):
-  // D Major -> A Major -> B Minor 7 -> G Major 9 (classic inspirational heroic anthem)
+  // D Major -> A Major -> B Minor 7 -> G Major 9 (higher register so mobile speakers reproduce cleanly)
   private scheduleCycle(cycleStart: number) {
     if (!this.ctx) return;
+    this.lastScheduledCycleAt = cycleStart;
 
-    // D Major (uplifting root): D3 (146.8), A3 (220.0), D4 (293.6), F#4 (369.9), A4 (440.0)
-    const chord1 = [146.83, 220.0, 293.66, 369.99, 440.0];
-    // A Major (dominant lift): A2 (110.0), E3 (164.8), A3 (220.0), C#4 (277.2), E4 (329.6)
-    const chord2 = [110.0, 164.81, 220.0, 277.18, 329.63];
-    // B Minor 7 (soulful resolve): B2 (123.4), F#3 (185.0), D4 (293.6), F#4 (369.9), A4 (440.0)
-    const chord3 = [123.47, 185.0, 293.66, 369.99, 440.0];
-    // G Major 9 (aspirational launch): G2 (98.0), D3 (146.8), G3 (196.0), B3 (246.9), F#4 (369.9)
-    const chord4 = [97.99, 146.83, 196.0, 246.94, 369.99];
+    const chord1 = [220.0, 293.66, 369.99, 440.0, 587.33]; // D Major
+    const chord2 = [220.0, 277.18, 329.63, 440.0, 554.37]; // A Major
+    const chord3 = [246.94, 293.66, 369.99, 440.0, 587.33]; // B Minor 7
+    const chord4 = [196.0, 293.66, 369.99, 493.88, 587.33]; // G Major 7/9
 
     const chordDuration = 4.0;
 
@@ -148,49 +226,87 @@ class BackgroundTuneEngine {
     this.playInspirationalChord(chord3, cycleStart + 8.0, chordDuration);
     this.playInspirationalChord(chord4, cycleStart + 12.0, chordDuration);
 
-    // Rising motivational arpeggios across the measures
+    // Continuous rhythmic motivational arpeggio notes across every half-second
     const notes: [number, number][] = [
-      // Bar 1: D Major arpeggio
-      [cycleStart + 0.0, 293.66], // D4
-      [cycleStart + 0.5, 369.99], // F#4
-      [cycleStart + 1.0, 440.0],  // A4
-      [cycleStart + 1.8, 587.33], // D5
-      [cycleStart + 2.6, 554.37], // C#5
-      [cycleStart + 3.2, 440.0],  // A4
+      // Bar 1: D Major
+      [cycleStart + 0.0, 587.33],
+      [cycleStart + 0.45, 739.99],
+      [cycleStart + 0.9, 880.0],
+      [cycleStart + 1.35, 739.99],
+      [cycleStart + 1.8, 587.33],
+      [cycleStart + 2.25, 880.0],
+      [cycleStart + 2.7, 739.99],
+      [cycleStart + 3.2, 587.33],
+      [cycleStart + 3.6, 440.0],
 
-      // Bar 2: A Major arpeggio
-      [cycleStart + 4.0, 329.63], // E4
-      [cycleStart + 4.6, 440.0],  // A4
-      [cycleStart + 5.2, 554.37], // C#5
-      [cycleStart + 6.0, 659.25], // E5
-      [cycleStart + 6.8, 587.33], // D5
-      [cycleStart + 7.4, 440.0],  // A4
+      // Bar 2: A Major
+      [cycleStart + 4.0, 659.25],
+      [cycleStart + 4.45, 554.37],
+      [cycleStart + 4.9, 880.0],
+      [cycleStart + 5.35, 659.25],
+      [cycleStart + 5.8, 554.37],
+      [cycleStart + 6.25, 659.25],
+      [cycleStart + 6.7, 880.0],
+      [cycleStart + 7.2, 587.33],
+      [cycleStart + 7.6, 554.37],
 
-      // Bar 3: B Minor arpeggio
-      [cycleStart + 8.0, 293.66], // D4
-      [cycleStart + 8.5, 369.99], // F#4
-      [cycleStart + 9.2, 440.0],  // A4
-      [cycleStart + 10.0, 587.33],// D5
-      [cycleStart + 10.8, 739.99],// F#5
-      [cycleStart + 11.4, 587.33],// D5
+      // Bar 3: B Minor
+      [cycleStart + 8.0, 587.33],
+      [cycleStart + 8.45, 739.99],
+      [cycleStart + 8.9, 987.77],
+      [cycleStart + 9.35, 739.99],
+      [cycleStart + 9.8, 587.33],
+      [cycleStart + 10.25, 880.0],
+      [cycleStart + 10.7, 739.99],
+      [cycleStart + 11.2, 587.33],
+      [cycleStart + 11.6, 493.88],
 
-      // Bar 4: G Major 9 triumphant climb
-      [cycleStart + 12.0, 369.99],// F#4
-      [cycleStart + 12.5, 440.0], // A4
-      [cycleStart + 13.0, 493.88],// B4
-      [cycleStart + 13.8, 587.33],// D5
-      [cycleStart + 14.5, 739.99],// F#5
-      [cycleStart + 15.1, 880.0], // A5
+      // Bar 4: G Major triumphant climb
+      [cycleStart + 12.0, 739.99],
+      [cycleStart + 12.45, 783.99],
+      [cycleStart + 12.9, 987.77],
+      [cycleStart + 13.35, 783.99],
+      [cycleStart + 13.8, 587.33],
+      [cycleStart + 14.25, 739.99],
+      [cycleStart + 14.7, 880.0],
+      [cycleStart + 15.15, 987.77],
+      [cycleStart + 15.6, 880.0],
     ];
 
     notes.forEach(([time, freq]) => {
-      this.playArpeggioNote(freq, time, 0.07);
+      this.playArpeggioNote(freq, time, 0.36);
     });
+  }
+
+  private restartLoopFromNow() {
+    if (this.loopTimer !== null) {
+      clearTimeout(this.loopTimer);
+      this.loopTimer = null;
+    }
+    const runLoop = () => {
+      if (!this.isPlaying || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      this.scheduleCycle(now + 0.03);
+      this.loopTimer = window.setTimeout(runLoop, 15900);
+    };
+    runLoop();
   }
 
   public start(): boolean {
     if (!this.initContext()) return false;
-    if (this.isPlaying) return true;
+
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
+
+    if (this.isPlaying) {
+      if (this.ctx && this.masterGain) {
+        const targetVol = this.isDucked ? this.duckedVolume : this.normalVolume;
+        this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.masterGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.08);
+      }
+      return true;
+    }
 
     this.isPlaying = true;
     this.notify();
@@ -198,19 +314,11 @@ class BackgroundTuneEngine {
     if (this.ctx && this.masterGain) {
       const targetVol = this.isDucked ? this.duckedVolume : this.normalVolume;
       this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-      this.masterGain.gain.linearRampToValueAtTime(targetVol, this.ctx.currentTime + 1.2);
+      this.masterGain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+      this.masterGain.gain.linearRampToValueAtTime(targetVol, this.ctx.currentTime + 0.18);
     }
 
-    const runLoop = () => {
-      if (!this.isPlaying || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      this.scheduleCycle(now + 0.05);
-
-      this.loopTimer = window.setTimeout(runLoop, 15900);
-    };
-
-    runLoop();
+    this.restartLoopFromNow();
     return true;
   }
 
@@ -226,7 +334,7 @@ class BackgroundTuneEngine {
 
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.masterGain.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + 0.6);
+      this.masterGain.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + 0.35);
     }
   }
 
@@ -239,13 +347,13 @@ class BackgroundTuneEngine {
     }
   }
 
-  // Smoothly reduce music volume during voiceover so speech is 100% crystal clear
+  // Balanced ducking during voiceover so BOTH smart voice and 400%-boosted background tune stay clearly audible
   public setDucked(ducked: boolean) {
     this.isDucked = ducked;
     if (this.ctx && this.masterGain && this.isPlaying) {
       const target = ducked ? this.duckedVolume : this.normalVolume;
       this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.masterGain.gain.linearRampToValueAtTime(target, this.ctx.currentTime + 0.4);
+      this.masterGain.gain.linearRampToValueAtTime(target, this.ctx.currentTime + 0.25);
     }
   }
 

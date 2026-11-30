@@ -6,7 +6,6 @@ import {
   Bell,
   CheckCircle2,
   ChevronRight,
-  Crown,
   Download,
   ExternalLink,
   FileText,
@@ -24,7 +23,6 @@ import {
   Sparkles,
   UserCheck,
   Video,
-  Volume2,
   Wifi,
 } from 'lucide-react';
 import { backgroundTune } from '../lib/backgroundTune';
@@ -45,10 +43,8 @@ export function EmbeddedTutorialPlayer({
   onOpenModal,
   onOpenPortal,
 }: EmbeddedTutorialPlayerProps) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [hasStartedOnce, setHasStartedOnce] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const lastSpokenStepRef = useRef<number>(-1);
   const rafRef = useRef<number | null>(null);
@@ -75,14 +71,6 @@ export function EmbeddedTutorialPlayer({
     Math.max(0, (elapsedSec - currentOffset.start) / currentStep.durationSec),
   );
 
-  // Subscribe to voice state for live audio wave visualization
-  useEffect(() => {
-    const unsub = smartVoice.subscribe((speaking) => {
-      setIsSpeaking(speaking);
-    });
-    return unsub;
-  }, []);
-
   const stopSpeech = useCallback(() => {
     smartVoice.cancel();
   }, []);
@@ -92,7 +80,50 @@ export function EmbeddedTutorialPlayer({
     smartVoice.speak(step.narrationBn);
   }, []);
 
-  // Main playback loop
+  const unlockAudio = useCallback(() => {
+    backgroundTune.initContext();
+    if (isPlaying) {
+      backgroundTune.start();
+    }
+    if (!smartVoice.getIsSpeaking() && isPlaying) {
+      backgroundTune.playSlideChime();
+      smartVoice.unlockAudio(currentStep.narrationBn);
+    } else {
+      smartVoice.unlockAudio();
+    }
+  }, [currentStep.narrationBn, isPlaying]);
+
+  // Keep sound ON by default and auto-resume AudioContext/voice on first valid gesture until running
+  useEffect(() => {
+    let unlocked = backgroundTune.isContextRunning();
+    if (unlocked) return;
+
+    const handleFirstInteraction = () => {
+      unlockAudio();
+      window.setTimeout(() => {
+        if (backgroundTune.isContextRunning()) {
+          unlocked = true;
+          detach();
+        }
+      }, 150);
+    };
+
+    const detach = () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+      window.removeEventListener('touchstart', handleFirstInteraction);
+      window.removeEventListener('click', handleFirstInteraction);
+    };
+
+    window.addEventListener('pointerdown', handleFirstInteraction);
+    window.addEventListener('keydown', handleFirstInteraction);
+    window.addEventListener('touchstart', handleFirstInteraction);
+    window.addEventListener('click', handleFirstInteraction);
+
+    return detach;
+  }, [unlockAudio]);
+
+  // Main playback loop (runs continuously)
   useEffect(() => {
     if (!isPlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -140,27 +171,14 @@ export function EmbeddedTutorialPlayer({
     }
   }, [isPlaying, currentStepIdx, currentStep, speakCurrentStep]);
 
-  // Unlock audio & speech on direct user interaction (solves browser autoplay policy)
-  const handleStartPlay = () => {
-    smartVoice.unlockAudio();
-    backgroundTune.initContext();
-    backgroundTune.start();
-    setHasStartedOnce(true);
-    setIsPlaying(true);
-    lastSpokenStepRef.current = -1;
-  };
-
   const handleTogglePlay = () => {
-    if (!hasStartedOnce) {
-      handleStartPlay();
-      return;
-    }
     const next = !isPlaying;
     setIsPlaying(next);
     if (!next) {
       stopSpeech();
       backgroundTune.stop();
     } else {
+      unlockAudio();
       backgroundTune.start();
       lastSpokenStepRef.current = -1;
     }
@@ -171,8 +189,9 @@ export function EmbeddedTutorialPlayer({
     lastSpokenStepRef.current = -1;
     setElapsedSec(stepOffsets[safeIdx].start);
     if (!isPlaying) {
-      handleStartPlay();
+      setIsPlaying(true);
     }
+    unlockAudio();
   };
 
   return (
@@ -192,19 +211,6 @@ export function EmbeddedTutorialPlayer({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Audio Indicator (Equalizer) */}
-          {isPlaying && (
-            <div className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-950/70 border border-indigo-500/40 text-[10px] text-indigo-200">
-              <Volume2 className="w-3 h-3 text-indigo-400" />
-              <span className="flex items-end gap-0.5 h-2.5">
-                <span className="w-0.5 bg-indigo-400 animate-bounce h-2" />
-                <span className="w-0.5 bg-sky-400 animate-bounce h-3 [animation-delay:0.15s]" />
-                <span className="w-0.5 bg-pink-400 animate-bounce h-1.5 [animation-delay:0.3s]" />
-              </span>
-              <span className="text-[9px] font-mono">সাউন্ড চালু</span>
-            </div>
-          )}
-
           {/* Fullscreen Expand Button ("boro kore dekhar option") */}
           <button
             type="button"
@@ -240,33 +246,8 @@ export function EmbeddedTutorialPlayer({
           </div>
         </div>
 
-        {/* Central Overlay before user has clicked play (Guarantees Sound & Voice Synchronization) */}
-        {!hasStartedOnce && (
-          <div
-            onClick={handleStartPlay}
-            className="absolute inset-0 z-40 bg-black/80 backdrop-blur-[3px] flex flex-col items-center justify-center p-4 text-center cursor-pointer group"
-          >
-            <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-purple-600 via-indigo-500 to-pink-500 text-white flex items-center justify-center shadow-[0_0_40px_rgba(168,85,247,0.7)] group-hover:scale-110 transition-transform mb-3">
-              <Play className="w-10 h-10 fill-current ml-1" />
-            </div>
-
-            <div className="space-y-1.5 max-w-sm">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs font-bold">
-                <Crown className="w-3.5 h-3.5" />
-                <span>👑 WELCOME ISMAIL HOSSAIN (সাব্বির ভাই KING)</span>
-              </div>
-              <h4 className="font-display text-base sm:text-lg font-bold text-white">
-                সাউন্ড ও স্মার্ট ভয়েস সহ ভিডিও শুরু করতে ক্লিক করুন
-              </h4>
-              <p className="text-xs text-slate-300">
-                মোবাইল স্ক্রিনে কীভাবে রেজিস্ট্রেশন ও ক্লাস করবে তা ১ মিনিটে দেখানো হচ্ছে
-              </p>
-            </div>
-          </div>
-        )}
-
         {/* Paused Overlay */}
-        {hasStartedOnce && !isPlaying && (
+        {!isPlaying && (
           <div
             onClick={handleTogglePlay}
             className="absolute inset-0 z-30 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 cursor-pointer"
@@ -315,36 +296,32 @@ export function EmbeddedTutorialPlayer({
 
               {/* Mobile Viewport Content Area */}
               <div className="flex-1 overflow-hidden p-2.5 flex flex-col justify-between bg-gradient-to-b from-[#0D111E] to-[#070912]">
-                {/* SCENE 0: ROYAL WELCOME FOR ISMAIL HOSSAIN (SABBIR BHAI THE KING 👑) */}
+                {/* SCENE 0: STUDENT WELCOME & INTRO */}
                 {currentStepIdx === 0 && (
-                  <div className="my-auto text-center space-y-2 py-1">
-                    {/* Glowing Crown Animation */}
-                    <div className="relative inline-block mx-auto">
-                      <div className="w-12 h-12 mx-auto rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-600 flex items-center justify-center shadow-[0_0_25px_rgba(245,158,11,0.8)] animate-pulse">
-                        <Crown className="w-7 h-7 text-slate-950 fill-current drop-shadow" />
-                      </div>
-                      <span className="absolute -top-1 -right-1 text-xs">✨</span>
+                  <div className="my-auto text-center space-y-2.5 py-1">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-500 to-sky-400 flex items-center justify-center shadow-[0_0_24px_rgba(99,102,241,0.55)]">
+                      <Atom className="w-7 h-7 text-white" />
                     </div>
 
                     <div className="space-y-0.5">
-                      <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/80 text-amber-300 text-[10px] font-extrabold shadow-sm">
-                        <span>👑 WELCOME ISMAIL HOSSAIN</span>
+                      <div className="text-[10px] font-bold text-pink-300 uppercase tracking-wider">
+                        স্বাগতম · এইচএসসি পদার্থবিজ্ঞান
                       </div>
-                      <h4 className="font-display text-sm font-extrabold text-amber-400 tracking-tight">
-                        সাব্বির ভাই — THE KING 👑
+                      <h4 className="font-display text-sm font-extrabold text-white tracking-tight">
+                        ওয়াসিম স্যার ফিজিক্স
                       </h4>
                       <p className="text-[10px] font-semibold text-sky-300">
-                        ওয়াসিম স্যার ফিজিক্স ডিজিটাল ক্লাসরুম
+                        কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান
                       </p>
                     </div>
 
-                    <div className="p-2 rounded-xl bg-slate-900/95 border border-amber-500/40 text-[10px] text-slate-200 leading-snug space-y-1 text-left shadow-md">
-                      <div className="font-bold text-amber-300 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-amber-400" />
-                        <span>সাব্বির ভাই ও সকল শিক্ষার্থীকে স্বাগতম!</span>
+                    <div className="p-2.5 rounded-xl bg-slate-900/95 border border-indigo-500/40 text-[10px] text-slate-200 leading-snug space-y-1 text-left shadow-md">
+                      <div className="font-bold text-sky-300 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-pink-400" />
+                        <span>ডিজিটাল ক্লাসরুম গাইড</span>
                       </div>
                       <p className="text-slate-300">
-                        মোবাইল স্ক্রিনে কীভাবে রেজিস্ট্রেশন, লগইন ও ক্লাস করবে তা নিচে প্রদর্শিত হচ্ছে।
+                        মোবাইল স্ক্রিনে কীভাবে নতুন রেজিস্ট্রেশন, লগইন, রেকর্ডেড ক্লাস ও বোর্ড নোট পাবে তা দেখানো হচ্ছে।
                       </p>
                     </div>
                   </div>
@@ -473,44 +450,37 @@ export function EmbeddedTutorialPlayer({
                   </div>
                 )}
 
-                {/* SCENE 4: MOBILE TABBED LOGIN */}
+                {/* SCENE 4: MOBILE UNIFIED LOGIN (MOBILE OR GMAIL IN ONE FIELD) */}
                 {currentStepIdx === 4 && (
                   <div className="my-auto space-y-2 text-left">
                     <div className="text-[10px] font-bold text-slate-200 text-center">
-                      মোবাইল বা Gmail আলাদা ট্যাবে লগইন
+                      একই ঘরে মোবাইল নাম্বার অথবা Gmail দিয়ে লগইন
                     </div>
 
-                    {/* Glowing Tab Box */}
-                    <div className="relative rounded-xl border-2 border-indigo-400 shadow-[0_0_16px_rgba(129,140,248,0.6)] p-0.5 bg-slate-950">
-                      <div className="grid grid-cols-2 gap-1 text-[10px] font-bold">
-                        <div
-                          className={`flex items-center justify-center gap-1 py-1 rounded ${
-                            localStepProgress < 0.5
-                              ? 'bg-slate-800 text-sky-300 border border-sky-400'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          <Phone className="w-3 h-3" />
-                          <span>মোবাইল</span>
-                        </div>
-                        <div
-                          className={`flex items-center justify-center gap-1 py-1 rounded ${
-                            localStepProgress >= 0.5
-                              ? 'bg-slate-800 text-purple-300 border border-purple-400'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          <Mail className="w-3 h-3" />
-                          <span>Gmail</span>
-                        </div>
+                    {/* Glowing Single Unified Input Box */}
+                    <div className="relative rounded-xl border-2 border-indigo-400 shadow-[0_0_16px_rgba(129,140,248,0.6)] p-2 bg-slate-950 space-y-1">
+                      <div className="flex items-center justify-between text-[9px] font-semibold">
+                        <span className="text-slate-300">মোবাইল নাম্বার অথবা Gmail</span>
+                        <span className="text-sky-300 font-mono">Mobile / Gmail</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-100">
+                        {localStepProgress < 0.5 ? (
+                          <Phone className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        ) : (
+                          <Mail className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {localStepProgress < 0.5 ? '01712345678' : 'nafis.hsc28@gmail.com'}
+                        </span>
                       </div>
                       <span className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 text-[8px] font-bold rounded bg-indigo-500 text-white">
-                        পছন্দের ট্যাব বেছে নাও
+                        {localStepProgress < 0.5 ? 'মোবাইল নাম্বার লেখো' : 'অথবা Gmail লেখো'}
                       </span>
                     </div>
 
-                    <div className="p-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-[10px] text-slate-100">
-                      {localStepProgress < 0.5 ? '01712345678' : 'nafis.hsc28@gmail.com'}
+                    <div className="p-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-[10px] text-slate-300 flex items-center gap-1.5">
+                      <KeyRound className="w-3 h-3 text-slate-400" />
+                      <span>পাসওয়ার্ড: ••••••••</span>
                     </div>
 
                     <div className="py-1.5 text-center text-[10px] font-bold text-white bg-purple-600 rounded-lg shadow">
@@ -646,7 +616,7 @@ export function EmbeddedTutorialPlayer({
                       : 'bg-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {idx === 0 ? '👑' : idx}
+                  {idx}
                 </button>
               ))}
             </div>

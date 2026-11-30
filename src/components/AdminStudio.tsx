@@ -150,23 +150,36 @@ function getAdminWelcomeTheme(rawName?: string | null, rawEmail?: string | null)
   }
 
   if (
+    normalizedName.includes('ismail') ||
+    normalizedName.includes('esmail') ||
+    normalizedName.includes('ismayel') ||
+    normalizedName.includes('hossain') ||
+    normalizedName.includes('hussain') ||
+    normalizedName.includes('husain') ||
     normalizedName.includes('sabbir') ||
+    normalizedName.includes('shabbir') ||
+    displayName.includes('ইসমাইল') ||
+    displayName.includes('হোসেন') ||
+    displayName.includes('হোসাইন') ||
     displayName.includes('সাব্বির') ||
+    emailLocal.includes('ismail') ||
+    emailLocal.includes('hossain') ||
     emailLocal.includes('sabbir')
   ) {
     return {
       greeting: 'Welcome King',
-      kicker: 'Royal Operations Command · Student & Batch Lead',
+      kicker: 'Royal Sovereign Command · Crown Authority & Batch Lead',
       subline:
-        'রাজকীয় নেতৃত্বে পুরো ব্যাচ ম্যানেজমেন্ট, শিক্ষার্থী সহায়তা ও অ্যাডমিন অপারেশন ডেস্ক প্রস্তুত।',
-      roleLabel: `${displayName} · Royal Admin`,
+        'রাজকীয় মর্যাদা ও অপ্রতিদ্বন্দ্বী নেতৃত্বে আপনার সম্পূর্ণ ব্যাচ ম্যানেজমেন্ট, শিক্ষার্থী সহায়তা ও অ্যাডমিন কমান্ড ডেস্ক প্রস্তুত।',
+      roleLabel: `${displayName} · The King`,
       surfaceClass:
-        'bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(249,115,22,0.14),transparent_55%),#1C150C]',
+        'bg-[radial-gradient(ellipse_at_top_right,rgba(251,191,36,0.28),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(234,88,12,0.18),transparent_55%),radial-gradient(circle_at_25%_20%,rgba(168,85,247,0.14),transparent_48%),#191108]',
       titleGradientClass:
-        'bg-gradient-to-r from-amber-100 via-yellow-300 to-orange-300 bg-clip-text text-transparent',
+        'bg-gradient-to-r from-amber-100 via-yellow-300 to-amber-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(251,191,36,0.28)]',
       kickerColorClass: 'text-amber-300',
-      accentBorderClass: 'border-amber-500/45',
-      crestBgClass: 'bg-amber-500/15 border-amber-400/45 text-amber-300',
+      accentBorderClass: 'border-amber-400/60 shadow-[0_0_45px_rgba(245,158,11,0.14)]',
+      crestBgClass:
+        'bg-gradient-to-br from-amber-400/25 via-yellow-500/15 to-orange-500/20 border-amber-300/65 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.3)]',
       kind: 'king',
     };
   }
@@ -952,44 +965,92 @@ export function AdminStudio() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className={`relative overflow-hidden rounded-2xl border ${welcomeTheme.accentBorderClass} ${welcomeTheme.surfaceClass} p-6 sm:p-8`}
       >
+        {welcomeTheme.kind === 'king' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-300/90 to-transparent"
+          />
+        )}
+
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 opacity-20"
         >
-          <svg viewBox="0 0 200 200" className="w-full h-full">
-            <circle
-              cx="100"
-              cy="100"
-              r="76"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeDasharray="6 6"
-              className={welcomeTheme.kickerColorClass}
-            />
-            <ellipse
-              cx="100"
-              cy="100"
-              rx="92"
-              ry="34"
-              transform="rotate(-24 100 100)"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              className={welcomeTheme.kickerColorClass}
-            />
-            <ellipse
-              cx="100"
-              cy="100"
-              rx="92"
-              ry="34"
-              transform="rotate(24 100 100)"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              className={welcomeTheme.kickerColorClass}
-            />
-          </svg>
+          {welcomeTheme.kind === 'king' ? (
+            <svg viewBox="0 0 200 200" className="w-full h-full text-amber-300">
+              <circle
+                cx="100"
+                cy="100"
+                r="82"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeDasharray="4 6"
+              />
+              <circle
+                cx="100"
+                cy="100"
+                r="62"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1"
+              />
+              <path
+                d="M62 124 L56 80 L82 98 L100 66 L118 98 L144 80 L138 124 Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <line
+                x1="62"
+                y1="133"
+                x2="138"
+                y2="133"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <circle cx="100" cy="59" r="3.5" fill="currentColor" />
+              <circle cx="54" cy="74" r="2.8" fill="currentColor" />
+              <circle cx="146" cy="74" r="2.8" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 200 200" className="w-full h-full">
+              <circle
+                cx="100"
+                cy="100"
+                r="76"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeDasharray="6 6"
+                className={welcomeTheme.kickerColorClass}
+              />
+              <ellipse
+                cx="100"
+                cy="100"
+                rx="92"
+                ry="34"
+                transform="rotate(-24 100 100)"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                className={welcomeTheme.kickerColorClass}
+              />
+              <ellipse
+                cx="100"
+                cy="100"
+                rx="92"
+                ry="34"
+                transform="rotate(24 100 100)"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                className={welcomeTheme.kickerColorClass}
+              />
+            </svg>
+          )}
         </div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -998,8 +1059,14 @@ export function AdminStudio() {
               initial={{ rotate: -10, scale: 0.85 }}
               animate={{ rotate: 0, scale: 1 }}
               transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center shrink-0 ${welcomeTheme.crestBgClass}`}
+              className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center shrink-0 ${welcomeTheme.crestBgClass}`}
             >
+              {welcomeTheme.kind === 'king' && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1 rounded-2xl border border-amber-300/35 animate-pulse"
+                />
+              )}
               {welcomeTheme.kind === 'creator' && <Sparkles className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'physics' && <Atom className="w-7 h-7 sm:w-8 sm:h-8" />}
               {welcomeTheme.kind === 'king' && <Crown className="w-7 h-7 sm:w-8 sm:h-8" />}

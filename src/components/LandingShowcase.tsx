@@ -131,10 +131,47 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
     <main className="observatory-grid-bg min-h-[calc(100vh-140px)]">
       {/* Hero Section */}
       <section className="border-b border-[#262B36]">
-        <div className="max-w-[1200px] mx-auto px-6 py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-stretch">
+        <div className="max-w-[1200px] mx-auto px-6 py-8 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+            {/* Live Animated Website Tutorial Player (Auto-running on Homepage) */}
+            <div className="lg:col-span-6 flex flex-col gap-3.5 order-first lg:order-2">
+              <EmbeddedTutorialPlayer
+                onOpenModal={() => setTutorialOpen(true)}
+                onOpenPortal={() => onOpenPortal(undefined, 'student')}
+              />
+
+              {/* Achievement Badges & Classroom Photos Link */}
+              <div className="grid grid-cols-3 gap-2.5">
+                {HERO_HIGHLIGHTS.map((item) => (
+                  <button
+                    key={item.src}
+                    type="button"
+                    onClick={() =>
+                      onOpenPage('campus-gallery', { galleryItemId: item.id })
+                    }
+                    className="group relative text-left h-[105px] sm:h-[115px] rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-pink-400 transition-colors cursor-pointer"
+                  >
+                    <ResilientImage
+                      src={item.src}
+                      alt={item.alt}
+                      className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                      fallbackLabel={item.sub}
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C0E13] via-[#0C0E13]/85 to-transparent p-2">
+                      <p className="text-[10px] font-sans font-semibold text-pink-300 leading-tight tabular-nums">
+                        {item.label}
+                      </p>
+                      <p className="text-[11px] font-semibold text-slate-50 leading-tight mt-0.5 truncate">
+                        {item.sub}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Left Copy */}
-            <div className="lg:col-span-6 flex flex-col justify-between py-2">
+            <div className="lg:col-span-6 flex flex-col justify-between py-2 order-2 lg:order-1">
               <div>
                 <p className="text-xs sm:text-sm font-medium text-sky-300 tracking-wide mb-3">
                   Wasim Sir Physics · চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্ম
@@ -192,43 +229,6 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                 <span>বোর্ড সিকিউ ও অ্যাডমিশন গাণিতিক সমাধান</span>
                 <span aria-hidden="true">·</span>
                 <span className="text-purple-300 font-medium">চট্টগ্রামের সেরা প্রতিযোগিতামূলক প্রস্তুতি</span>
-              </div>
-            </div>
-
-            {/* Right Column: Live Animated Website Tutorial Player (Auto-running on Homepage) */}
-            <div className="lg:col-span-6 flex flex-col gap-3.5">
-              <EmbeddedTutorialPlayer
-                onOpenModal={() => setTutorialOpen(true)}
-                onOpenPortal={() => onOpenPortal(undefined, 'student')}
-              />
-
-              {/* Achievement Badges & Classroom Photos Link */}
-              <div className="grid grid-cols-3 gap-2.5">
-                {HERO_HIGHLIGHTS.map((item) => (
-                  <button
-                    key={item.src}
-                    type="button"
-                    onClick={() =>
-                      onOpenPage('campus-gallery', { galleryItemId: item.id })
-                    }
-                    className="group relative text-left h-[105px] sm:h-[115px] rounded-xl overflow-hidden border border-[#2D3340] bg-[#181C24] hover:border-pink-400 transition-colors cursor-pointer"
-                  >
-                    <ResilientImage
-                      src={item.src}
-                      alt={item.alt}
-                      className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                      fallbackLabel={item.sub}
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0C0E13] via-[#0C0E13]/85 to-transparent p-2">
-                      <p className="text-[10px] font-sans font-semibold text-pink-300 leading-tight tabular-nums">
-                        {item.label}
-                      </p>
-                      <p className="text-[11px] font-semibold text-slate-50 leading-tight mt-0.5 truncate">
-                        {item.sub}
-                      </p>
-                    </div>
-                  </button>
-                ))}
               </div>
             </div>
           </div>

@@ -53,19 +53,26 @@ class SmartVoiceEngine {
     this.bestVoice = googleBn || msBn || bdVoice || anyBn || null;
   }
 
-  // Pre-unlock speech and WebAudio on user interaction
-  public unlockAudio() {
+  // Pre-unlock speech and WebAudio on user interaction without canceling active narration
+  public unlockAudio(initialText?: string) {
     backgroundTune.start();
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
     this.initVoices();
-    // Warm up speech synthesis without audible noise to unblock browser autoplay restriction
     try {
-      window.speechSynthesis.cancel();
-      const dummy = new SpeechSynthesisUtterance(' ');
-      dummy.volume = 0.01;
-      dummy.rate = 2.0;
-      window.speechSynthesis.speak(dummy);
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      if (initialText && !this.isSpeaking) {
+        this.speak(initialText);
+        return;
+      }
+      if (!this.isSpeaking && !window.speechSynthesis.speaking) {
+        const dummy = new SpeechSynthesisUtterance(' ');
+        dummy.volume = 0.01;
+        dummy.rate = 2.0;
+        window.speechSynthesis.speak(dummy);
+      }
     } catch {
       // Ignore warmup errors
     }
@@ -86,7 +93,7 @@ class SmartVoiceEngine {
     this.cancel();
     this.initVoices();
 
-    // Duck the background music so the speech is crystal clear
+    // Duck background music cleanly so smart voice stands out at full power
     backgroundTune.setDucked(true);
 
     const utterance = new SpeechSynthesisUtterance(text);
@@ -99,7 +106,7 @@ class SmartVoiceEngine {
       utterance.lang = 'bn-BD';
     }
 
-    // Natural, clear pacing ("smart voice")
+    // Natural, clear pacing ("smart voice") at maximum TTS volume
     utterance.rate = 0.93;
     utterance.pitch = 1.02;
     utterance.volume = 1.0;

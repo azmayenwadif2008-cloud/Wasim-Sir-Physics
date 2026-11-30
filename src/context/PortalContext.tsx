@@ -266,6 +266,8 @@ interface PortalContextValue {
   // Student & public track (primary auth/db)
   user: User | null;
   authReady: boolean;
+  studentIsAdminAccount: boolean;
+  studentAdminName: string | null;
   isPaidStudent: boolean;
   needsLegacyGmailLink: boolean;
   legacyMigrationClaimEmail: string | null;
@@ -400,6 +402,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [tokenEmailVerified, setTokenEmailVerified] = useState(false);
   const [studentIsAdminAccount, setStudentIsAdminAccount] = useState(false);
+  const [studentAdminName, setStudentAdminName] = useState<string | null>(null);
   const [legacyMigrationClaimEmail, setLegacyMigrationClaimEmail] = useState<string | null>(null);
   const [legacyVerifiedSuccessEmail, setLegacyVerifiedSuccessEmail] = useState<string | null>(null);
   const [forcedReauthNotice, setForcedReauthNotice] = useState(false);
@@ -443,7 +446,11 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const isPaidStudent =
     (Boolean(user) && isEnrolledActive) || studentIsAdminAccount;
   const needsStudentEmailVerification =
-    Boolean(user) && !isPhoneStudent && !hasVerifiedEmail && !isEnrolledActive;
+    Boolean(user) &&
+    !isPhoneStudent &&
+    !hasVerifiedEmail &&
+    !isEnrolledActive &&
+    !studentIsAdminAccount;
 
   const adminNormalizedEmail = adminUser?.email?.trim().toLowerCase() ?? '';
   const adminHasVerifiedEmail = Boolean(adminUser?.emailVerified) && adminTokenVerified;
@@ -478,6 +485,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
   const syncStudentSession = async (targetUser: User | null) => {
     setStudentIsAdminAccount(false);
+    setStudentAdminName(null);
     setLegacyMigrationClaimEmail(null);
     setMigratedLegacyPhoneEmail(null);
     setTokenEmailVerified(false);
@@ -702,14 +710,31 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
       if (currentEmail === ADMIN_BOOTSTRAP_EMAIL) {
         setStudentIsAdminAccount(true);
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', current.uid));
+          if (adminSnap.exists()) {
+            setStudentAdminName((adminSnap.data() as AdminUser).displayName ?? null);
+          }
+        } catch {
+          // Non-fatal
+        }
       } else {
         try {
           const adminSnap = await getDoc(doc(db, 'admins', current.uid));
-          setStudentIsAdminAccount(adminSnap.exists());
+          if (adminSnap.exists()) {
+            setStudentIsAdminAccount(true);
+            setStudentAdminName((adminSnap.data() as AdminUser).displayName ?? null);
+          } else {
+            setStudentIsAdminAccount(false);
+            setStudentAdminName(null);
+          }
         } catch {
           setStudentIsAdminAccount(false);
+          setStudentAdminName(null);
         }
       }
+    } else if (currentEmail === ADMIN_BOOTSTRAP_EMAIL) {
+      setStudentIsAdminAccount(true);
     }
 
     return claimVerified;
@@ -1390,15 +1415,23 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         try {
           let knownPhone = loginPhone ?? readPendingStudentProfile(cred.user.uid)?.phone ?? '';
           if (!knownPhone && cred.user.emailVerified) {
-            const [enrollSnap, reqSnap] = await Promise.all([
-              getDoc(doc(db, 'enrollments', targetEmail)),
-              getDoc(doc(db, 'enrollmentRequests', cred.user.uid)),
+            const [enrollSnap, reqSnap, admSnap, admReqSnap] = await Promise.all([
+              getDoc(doc(db, 'enrollments', targetEmail)).catch(() => null),
+              getDoc(doc(db, 'enrollmentRequests', cred.user.uid)).catch(() => null),
+              getDoc(doc(db, 'admins', cred.user.uid)).catch(() => null),
+              getDoc(doc(db, 'adminRequests', cred.user.uid)).catch(() => null),
             ]);
-            if (enrollSnap.exists()) {
+            if (enrollSnap?.exists()) {
               knownPhone = (enrollSnap.data() as Enrollment).phone ?? '';
             }
-            if (!knownPhone && reqSnap.exists()) {
+            if (!knownPhone && reqSnap?.exists()) {
               knownPhone = (reqSnap.data() as EnrollmentRequest).phone ?? '';
+            }
+            if (!knownPhone && admSnap?.exists()) {
+              knownPhone = (admSnap.data() as AdminUser).phone ?? '';
+            }
+            if (!knownPhone && admReqSnap?.exists()) {
+              knownPhone = (admReqSnap.data() as AdminRequest).phone ?? '';
             }
           }
           if (knownPhone) {
@@ -2918,6 +2951,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       authReady,
+      studentIsAdminAccount,
+      studentAdminName,
       isPaidStudent,
       needsLegacyGmailLink,
       legacyMigrationClaimEmail,
@@ -2999,6 +3034,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       authReady,
       tokenEmailVerified,
       studentIsAdminAccount,
+      studentAdminName,
       isPaidStudent,
       needsLegacyGmailLink,
       legacyMigrationClaimEmail,

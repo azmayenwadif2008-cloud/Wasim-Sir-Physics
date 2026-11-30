@@ -48,21 +48,21 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'intro-welcome',
     stepNumber: 0,
-    titleBn: '👑 WELCOME ISMAIL HOSSAIN (সাব্বির ভাই KING) · ওয়াসিম স্যার ফিজিক্স',
-    shortLabelBn: '👑 রয়্যাল ওয়েলকাম',
-    targetLabelBn: 'সাব্বির ভাই KING 👑 ও সকল শিক্ষার্থী',
-    durationSec: 9,
+    titleBn: 'ওয়াসিম স্যার ফিজিক্সে স্বাগতম · ডিজিটাল প্ল্যাটফর্ম গাইড',
+    shortLabelBn: 'স্বাগতম ও পরিচিতি',
+    targetLabelBn: 'এইচএসসি ফিজিক্স গাইড',
+    durationSec: 8,
     subtitleBn:
-      '👑 Welcome Ismail Hossain (সাব্বির ভাই The King 👑) এবং চট্টগ্রামসহ সারা দেশের সকল মেধাবী শিক্ষার্থীদের ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে স্বাগতম!',
+      'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের স্বাগতম। এই ভিডিওতে মোবাইল স্ক্রিনে ওয়েবসাইট ব্যবহারের নিয়ম ধাপে ধাপে দেখানো হচ্ছে।',
     narrationBn:
-      'আসসালামু আলাইকুম! ইসমাইল হোসেন, সাব্বির ভাই দ্যা কিং, এবং দেশের সকল মেধাবী শিক্ষার্থীদের ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে আন্তরিক স্বাগতম। এই ভিডিওতে মোবাইল স্ক্রিনে ওয়েবসাইট ব্যবহারের সহজ নিয়ম দেখানো হচ্ছে। চলুন শুরু করা যাক!',
+      'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের সবাইকে স্বাগতম। এই ভিডিওতে আমরা ধাপে ধাপে দেখবো কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে লগইন করবে এবং অধ্যায়ভিত্তিক ক্লাস, বোর্ড নোট ও রেজাল্ট দেখবে।',
     highlights: [
-      '👑 Welcome Ismail Hossain (সাব্বির ভাই King) ও সকল মেধাবী শিক্ষার্থী!',
-      'মোবাইল স্ক্রিনে কীভাবে রেজিস্ট্রেশন, লগইন, ক্লাস ও রেজাল্ট দেখবে তা সহজে দেখানো হচ্ছে।',
+      'ওয়াসিম স্যার ফিজিক্স ডিজিটাল ক্লাসরুম ও অনলাইন পোর্টালে স্বাগতম।',
+      'রেজিস্ট্রেশন, লগইন, ক্লাস ও রেজাল্ট দেখার পূর্ণ নিয়ম এই ভিডিওতে দেখানো হচ্ছে।',
     ],
-    accentHex: '#F59E0B',
-    badgeText: '👑 KING WELCOME & INTRO',
-    urlPath: 'wasimsirphysics.web.app/welcome',
+    accentHex: '#EC4899',
+    badgeText: 'শুরু · স্বাগতম ও পরিচিতি',
+    urlPath: 'wasimsirphysics.web.app',
   },
   {
     id: 'enter-portal',
@@ -124,16 +124,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'login-tabs',
     stepNumber: 4,
-    titleBn: '"মোবাইল নাম্বার" ও "Gmail" আলাদা ট্যাবে লগইন',
-    shortLabelBn: 'মোবাইল / Gmail ট্যাব',
-    targetLabelBn: 'লগইন করতে এই ট্যাব বেছে নাও',
+    titleBn: 'একই ঘরে "মোবাইল নাম্বার" অথবা "Gmail" দিয়ে লগইন',
+    shortLabelBn: 'মোবাইল / Gmail লগইন',
+    targetLabelBn: 'মোবাইল বা Gmail দিয়ে ঢোকো',
     durationSec: 9,
     subtitleBn:
-      '"স্টুডেন্ট লগইন" প্যানেলে মোবাইল নাম্বার ও Gmail-এর আলাদা ট্যাব আছে। প্রি-রেজিস্টার্ড নাম্বার হলে প্রথমবার নতুন পাসওয়ার্ড দিয়েই ঢোকা যায়!',
+      '"স্টুডেন্ট লগইন" প্যানেলে একই ঘরে মোবাইল নাম্বার অথবা Gmail লিখে পাসওয়ার্ড দিয়ে সরাসরি প্রবেশ করা যায়!',
     narrationBn:
-      'লগইন করার সময় মোবাইল নাম্বার অথবা জিমেইল আলাদা ট্যাব থেকে যেকোনো একটি বেছে পাসওয়ার্ড দাও। তারপর নিচের স্টুডেন্ট প্যানেলে প্রবেশ করো বাটনে ক্লিক করো।',
+      'লগইন করার সময় আলাদা ট্যাব খুঁজতে হবে না। একই ঘরে তোমার ১১ ডিজিটের মোবাইল নাম্বার অথবা জিমেইল লিখে পাসওয়ার্ড দাও। তারপর নিচের স্টুডেন্ট প্যানেলে প্রবেশ করো বাটনে ক্লিক করো।',
     highlights: [
-      'মোবাইল নাম্বার ট্যাবে ১১ ডিজিটের নাম্বার আর Gmail ট্যাবে সম্পূর্ণ ইমেইল দিতে হবে।',
+      'একই ইনপুট বক্সে ১১ ডিজিটের মোবাইল নাম্বার অথবা সম্পূর্ণ Gmail লিখলেই হবে।',
       'পাসওয়ার্ড ভুলে গেলে বক্স করা "পাসওয়ার্ড ভুলে গেছো? Gmail রিসেট"-এ ক্লিক করো।',
     ],
     accentHex: '#22C55E',
@@ -413,33 +413,32 @@ function drawTutorialFrameToCanvas(
   const contentY = navY + 52;
 
   if (stepIndex === 0) {
-    // SCENE 0: ROYAL WELCOME FOR ISMAIL HOSSAIN (SABBIR BHAI THE KING 👑)
+    // SCENE 0: STUDENT WELCOME & INTRO
     roundRectPath(ctx, bx + 160, contentY + 24, bw - 320, bh - 110, 16);
     ctx.fillStyle = '#141724';
     ctx.fill();
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Golden Crown & Royal Badge
-    roundRectPath(ctx, bx + 220, contentY + 54, bw - 440, 52, 26);
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.15)';
-    ctx.fill();
-    ctx.strokeStyle = '#F59E0B';
+    ctx.strokeStyle = '#EC4899';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = '#FBBF24';
-    ctx.font = 'bold 22px "Anek Bangla", sans-serif';
-    ctx.fillText('👑 WELCOME ISMAIL HOSSAIN (সাব্বির ভাই KING 👑)', bx + 300, contentY + 88);
+    roundRectPath(ctx, bx + 260, contentY + 54, bw - 520, 44, 22);
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = '#EC4899';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#F9A8D4';
+    ctx.font = 'bold 18px "Anek Bangla", sans-serif';
+    ctx.fillText('স্বাগতম! এইচএসসি পদার্থবিজ্ঞান ডিজিটাল ক্লাসরুম', bx + 355, contentY + 82);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px "Anek Bangla", sans-serif';
-    ctx.fillText('ওয়াসিম স্যার ফিজিক্স ডিজিটাল ক্লাসরুম', bx + 280, contentY + 160);
+    ctx.font = 'bold 30px "Anek Bangla", sans-serif';
+    ctx.fillText('ওয়াসিম স্যার ফিজিক্স', bx + 440, contentY + 154);
 
     ctx.fillStyle = '#38BDF8';
     ctx.font = '600 18px "Noto Sans Bengali", sans-serif';
-    ctx.fillText('কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান', bx + 310, contentY + 196);
+    ctx.fillText('কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান', bx + 350, contentY + 194);
 
     roundRectPath(ctx, bx + 220, contentY + 224, bw - 440, 84, 12);
     ctx.fillStyle = '#0F121C';
@@ -447,14 +446,11 @@ function drawTutorialFrameToCanvas(
     ctx.strokeStyle = '#2E3442';
     ctx.stroke();
 
-    ctx.fillStyle = '#FDE68A';
-    ctx.font = 'bold 16px "Noto Sans Bengali", sans-serif';
-    ctx.fillText('সাব্বির ভাই ও সকল মেধাবী শিক্ষার্থীদের আন্তরিক স্বাগতম!', bx + 250, contentY + 256);
     ctx.fillStyle = '#CBD5E1';
-    ctx.font = '500 14px "Noto Sans Bengali", sans-serif';
-    ctx.fillText('মোবাইল স্ক্রিনে কীভাবে রেজিস্ট্রেশন, লগইন, ক্লাস ও নোট পাবে তা ধাপে ধাপে দেখানো হচ্ছে।', bx + 250, contentY + 285);
+    ctx.font = '500 15px "Noto Sans Bengali", sans-serif';
+    ctx.fillText('এই ভিডিওতে ধাপে ধাপে দেখানো হচ্ছে কীভাবে রেজিস্ট্রেশন, লগইন ও ক্লাস করবে।', bx + 260, contentY + 272);
 
-    drawCanvasFocusBox(ctx, bx + 220, contentY + 54, bw - 440, 52, '👑 রয়্যাল স্বাগতম ও পরিচিতি', '#F59E0B', pulse, false);
+    drawCanvasFocusBox(ctx, bx + 260, contentY + 54, bw - 520, 44, 'স্বাগতম ও পরিচিতি', '#EC4899', pulse, false);
   } else if (stepIndex === 1) {
     // Full Public Homepage Miniature
     const tabs = ['হোম', 'ইন্সট্রাক্টর', 'গ্যালারি', 'নোটিশ', 'পাঠ্যক্রম', 'ফিজিক্স ল্যাব'];
@@ -661,7 +657,7 @@ function drawTutorialFrameToCanvas(
       drawCanvasFocusBox(ctx, reqBtnX, reqBtnY, 240, 42, 'তথ্য দিয়ে অ্যাপ্রুভাল রিকোয়েস্ট পাঠাও', '#22C55E', pulse, true);
     }
   } else if (stepIndex === 4) {
-    // Full Student Login Card with Separate Mobile & Gmail Tabs
+    // Full Student Login Card with Unified Mobile OR Gmail Input
     const cardX = bx + 320;
     const cardY = contentY + 20;
     const cardW = 550;
@@ -677,62 +673,60 @@ function drawTutorialFrameToCanvas(
     ctx.fillText('স্টুডেন্ট লগইন', cardX + 28, cardY + 42);
 
     const tabBoxX = cardX + 28;
-    const tabBoxY = cardY + 72;
+    const tabBoxY = cardY + 76;
     const tabBoxW = cardW - 56;
-    roundRectPath(ctx, tabBoxX, tabBoxY, tabBoxW, 42, 8);
+    const useGmail = localProgress >= 0.45;
+
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 13px "Noto Sans Bengali", sans-serif';
+    ctx.fillText('মোবাইল নাম্বার অথবা Gmail', tabBoxX, tabBoxY - 8);
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.fillText('Mobile / Gmail', tabBoxX + tabBoxW - 105, tabBoxY - 8);
+
+    roundRectPath(ctx, tabBoxX, tabBoxY + 6, tabBoxW, 48, 8);
     ctx.fillStyle = '#0C0E13';
     ctx.fill();
-
-    const useGmail = localProgress >= 0.48;
-    const halfW = (tabBoxW - 12) / 2;
-    const mobTabX = tabBoxX + 4;
-    const gmTabX = tabBoxX + 8 + halfW;
-
-    roundRectPath(ctx, mobTabX, tabBoxY + 4, halfW, 34, 6);
-    ctx.fillStyle = !useGmail ? '#181C24' : 'transparent';
-    ctx.fill();
-    ctx.fillStyle = !useGmail ? '#38BDF8' : '#94A3B8';
-    ctx.font = 'bold 14px "Noto Sans Bengali", sans-serif';
-    ctx.fillText('মোবাইল নাম্বার', mobTabX + 66, tabBoxY + 26);
-
-    roundRectPath(ctx, gmTabX, tabBoxY + 4, halfW, 34, 6);
-    ctx.fillStyle = useGmail ? '#181C24' : 'transparent';
-    ctx.fill();
-    ctx.fillStyle = useGmail ? '#C084FC' : '#94A3B8';
-    ctx.fillText('Gmail', gmTabX + 94, tabBoxY + 26);
-
-    roundRectPath(ctx, tabBoxX, tabBoxY + 60, tabBoxW, 44, 8);
-    ctx.fillStyle = '#0C0E13';
-    ctx.fill();
-    ctx.strokeStyle = '#2E3442';
+    ctx.strokeStyle = useGmail ? '#A855F7' : '#38BDF8';
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#F8FAFC';
     ctx.font = 'bold 16px "IBM Plex Mono", monospace';
-    ctx.fillText(useGmail ? 'nafis.hsc28@gmail.com' : '01712345678', tabBoxX + 18, tabBoxY + 88);
+    ctx.fillText(useGmail ? 'nafis.hsc28@gmail.com' : '01712345678', tabBoxX + 18, tabBoxY + 36);
 
-    roundRectPath(ctx, tabBoxX, tabBoxY + 122, tabBoxW, 44, 8);
+    roundRectPath(ctx, tabBoxX, tabBoxY + 78, tabBoxW, 46, 8);
     ctx.fillStyle = '#0C0E13';
     ctx.fill();
+    ctx.strokeStyle = '#2E3442';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = '#CBD5E1';
     ctx.font = '500 14px "Noto Sans Bengali", sans-serif';
-    ctx.fillText('পাসওয়ার্ড: ••••••••', tabBoxX + 18, tabBoxY + 150);
+    ctx.fillText('পাসওয়ার্ড: ••••••••', tabBoxX + 18, tabBoxY + 106);
 
     const loginBtnX = tabBoxX;
-    const loginBtnY = tabBoxY + 190;
-    roundRectPath(ctx, loginBtnX, loginBtnY, tabBoxW, 44, 8);
+    const loginBtnY = tabBoxY + 150;
+    roundRectPath(ctx, loginBtnX, loginBtnY, tabBoxW, 46, 8);
     ctx.fillStyle = '#9333EA';
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 15px "Noto Sans Bengali", sans-serif';
-    ctx.fillText('স্টুডেন্ট প্যানেলে প্রবেশ করো', loginBtnX + 148, loginBtnY + 28);
+    ctx.fillText('স্টুডেন্ট প্যানেলে প্রবেশ করো', loginBtnX + 148, loginBtnY + 29);
 
-    if (localProgress < 0.48) {
-      drawCanvasFocusBox(ctx, mobTabX, tabBoxY + 4, halfW, 34, 'মোবাইল নাম্বার দিয়ে ঢুকতে এই ট্যাব', '#38BDF8', pulse, true);
-    } else if (localProgress < 0.78) {
-      drawCanvasFocusBox(ctx, gmTabX, tabBoxY + 4, halfW, 34, 'Gmail দিয়ে ঢুকতে এই আলাদা ট্যাব', '#A855F7', pulse, true);
+    if (localProgress < 0.75) {
+      drawCanvasFocusBox(
+        ctx,
+        tabBoxX,
+        tabBoxY + 6,
+        tabBoxW,
+        48,
+        useGmail ? 'একই ঘরে Gmail দিয়ে লগইন' : 'একই ঘরে মোবাইল নাম্বার দিয়ে লগইন',
+        useGmail ? '#A855F7' : '#38BDF8',
+        pulse,
+        true,
+      );
     } else {
-      drawCanvasFocusBox(ctx, loginBtnX, loginBtnY, tabBoxW, 44, 'এবার এখানে ক্লিক করে প্রবেশ করো', '#22C55E', pulse, true);
+      drawCanvasFocusBox(ctx, loginBtnX, loginBtnY, tabBoxW, 46, 'এবার এখানে ক্লিক করে প্রবেশ করো', '#22C55E', pulse, true);
     }
   } else if (stepIndex === 5) {
     // Full Classroom View inside Browser
@@ -1311,7 +1305,7 @@ export function StudentTutorialModal({
                   )}
 
                   <HighlightTargetBox
-                    active={currentStepIdx === 0 && localStepProgress < 0.55}
+                    active={currentStepIdx === 1 && localStepProgress < 0.55}
                     label="১. এখানে ক্লিক করে ঢোকো"
                     accent="purple"
                     labelPosition="bottom"
@@ -1331,10 +1325,10 @@ export function StudentTutorialModal({
               </div>
 
               {/* Miniature Public Section Navigation Bar (shown on Homepage or when referencing Labs/Notices) */}
-              {(currentStepIdx === 0 || currentStepIdx === 5) && (
+              {(currentStepIdx === 1 || currentStepIdx === 6) && (
                 <div className="px-3 py-1.5 bg-[#14171D] border-b border-[#262B36] flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar">
                   {[
-                    { id: 'home', label: 'হোম', icon: Home, active: currentStepIdx === 0 },
+                    { id: 'home', label: 'হোম', icon: Home, active: currentStepIdx === 1 },
                     { id: 'inst', label: 'ইন্সট্রাক্টর', icon: Award, active: false },
                     { id: 'gal', label: 'গ্যালারি', icon: Images, active: false },
                     { id: 'not', label: 'নোটিশ', icon: Bell, active: false },
@@ -1357,7 +1351,7 @@ export function StudentTutorialModal({
                   })}
 
                   <HighlightTargetBox
-                    active={currentStepIdx === 5 && localStepProgress >= 0.72}
+                    active={currentStepIdx === 6 && localStepProgress >= 0.72}
                     label="সিমুলেশনের জন্য ফিজিক্স ল্যাব"
                     accent="sky"
                     labelPosition="bottom"
@@ -1372,30 +1366,25 @@ export function StudentTutorialModal({
 
               {/* FULL WEBSITE SCREEN BODY PER STEP */}
               <div className="p-3 sm:p-4 min-h-[295px] sm:min-h-[330px] observatory-grid-bg flex flex-col justify-between gap-3">
-                {/* SCENE 0: ROYAL WELCOME & INTRO FOR ISMAIL HOSSAIN (SABBIR BHAI THE KING 👑) */}
+                {/* SCENE 0: WELCOME & INTRO */}
                 {currentStepIdx === 0 && (
-                  <div className="my-auto text-center space-y-3.5 py-4">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-purple-500/20 to-amber-500/20 border-2 border-amber-400/80 text-amber-300 text-xs sm:text-sm font-extrabold shadow-[0_0_25px_rgba(245,158,11,0.35)] animate-pulse">
-                      <span className="text-base">👑</span>
-                      <span>WELCOME ISMAIL HOSSAIN (সাব্বির ভাই THE KING 👑)</span>
+                  <div className="my-auto text-center space-y-3 py-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-300 text-xs font-bold">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>স্বাগতম! এইচএসসি পদার্থবিজ্ঞান ডিজিটাল ক্লাসরুম</span>
                     </div>
 
                     <div className="space-y-1">
                       <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-md">
-                        ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্ম
+                        ওয়াসিম স্যার ফিজিক্স
                       </h3>
-                      <p className="text-xs sm:text-sm font-bold text-amber-300">
+                      <p className="text-xs sm:text-sm font-semibold text-sky-300">
                         কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান
                       </p>
                     </div>
 
-                    <div className="max-w-md mx-auto p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/40 shadow-xl text-xs text-slate-200 leading-relaxed space-y-1">
-                      <div className="font-bold text-amber-400 text-sm">
-                        সাব্বির ভাই ও সকল মেধাবী শিক্ষার্থীদের রাজকীয় স্বাগতম! 👑
-                      </div>
-                      <p>
-                        এই ভিডিওতে সরাসরি মোবাইল স্ক্রিনে দেখবে কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে সহজে লগইন করবে এবং ক্লাসরুম, বোর্ড নোট ও রেজাল্ট দেখবে।
-                      </p>
+                    <div className="max-w-md mx-auto p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-md text-xs text-slate-200 leading-relaxed">
+                      ১ মিনিটের এই ভিডিওতে দেখবে কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে লগইন করবে এবং অধ্যায়ভিত্তিক ক্লাস, বোর্ড নোট ও রেজাল্ট দেখবে।
                     </div>
                   </div>
                 )}
@@ -1602,7 +1591,7 @@ export function StudentTutorialModal({
                   </div>
                 )}
 
-                {/* SCENE 4: LOGIN TABS (MOBILE vs GMAIL) */}
+                {/* SCENE 4: UNIFIED LOGIN INPUT (MOBILE OR GMAIL) */}
                 {currentStepIdx === 4 && (
                   <div className="max-w-md w-full mx-auto bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden my-auto">
                     <div className="grid grid-cols-2 border-b border-[#262B36] bg-[#14171D] text-[11px] font-semibold">
@@ -1614,48 +1603,34 @@ export function StudentTutorialModal({
                       </div>
                     </div>
 
-                    <div className="p-3.5 space-y-2.5">
-                      <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0C0E13] border border-[#262B36] rounded-lg text-[11px] font-semibold">
-                        <HighlightTargetBox
-                          active={localStepProgress < 0.45}
-                          label="মোবাইল দিয়ে ঢুকতে এই ট্যাব"
-                          accent="sky"
-                          labelPosition="top"
-                        >
-                          <div
-                            className={`inline-flex w-full items-center justify-center gap-1 py-1.5 rounded-md ${
-                              localStepProgress < 0.45
-                                ? 'bg-[#181C24] text-sky-300 border border-sky-500/40'
-                                : 'text-slate-400'
-                            }`}
-                          >
-                            <Phone className="w-3 h-3" />
-                            <span>মোবাইল নাম্বার</span>
+                    <div className="p-3.5 space-y-3">
+                      <HighlightTargetBox
+                        active={localStepProgress < 0.78}
+                        label={
+                          localStepProgress < 0.45
+                            ? 'একই ঘরে মোবাইল নাম্বার লেখো'
+                            : 'অথবা একই ঘরে Gmail লেখো'
+                        }
+                        accent={localStepProgress < 0.45 ? 'sky' : 'purple'}
+                        labelPosition="top"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-medium text-slate-300">
+                            <span>মোবাইল নাম্বার অথবা Gmail</span>
+                            <span className="font-mono text-sky-300">Mobile / Gmail</span>
                           </div>
-                        </HighlightTargetBox>
-
-                        <HighlightTargetBox
-                          active={localStepProgress >= 0.45 && localStepProgress < 0.78}
-                          label="Gmail দিয়ে ঢুকতে এই ট্যাব"
-                          accent="purple"
-                          labelPosition="top"
-                        >
-                          <div
-                            className={`inline-flex w-full items-center justify-center gap-1 py-1.5 rounded-md ${
-                              localStepProgress >= 0.45
-                                ? 'bg-[#181C24] text-purple-300 border border-purple-500/40'
-                                : 'text-slate-400'
-                            }`}
-                          >
-                            <Mail className="w-3 h-3" />
-                            <span>Gmail</span>
+                          <div className="p-2.5 rounded-lg bg-[#0C0E13] border border-[#2E3442] font-mono text-xs text-slate-100 flex items-center gap-2">
+                            {localStepProgress < 0.45 ? (
+                              <Phone className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                            ) : (
+                              <Mail className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                            )}
+                            <span>
+                              {localStepProgress < 0.45 ? '01712345678' : 'nafis.hsc28@gmail.com'}
+                            </span>
                           </div>
-                        </HighlightTargetBox>
-                      </div>
-
-                      <div className="p-2.5 rounded-lg bg-[#0C0E13] border border-[#2E3442] font-mono text-xs text-slate-100">
-                        {localStepProgress < 0.45 ? '01712345678' : 'nafis.hsc28@gmail.com'}
-                      </div>
+                        </div>
+                      </HighlightTargetBox>
 
                       <div className="flex items-center justify-between text-[10px] text-slate-400">
                         <span className="inline-flex items-center gap-1">
