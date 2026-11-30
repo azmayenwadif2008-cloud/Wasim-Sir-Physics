@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { backgroundTune } from '../lib/backgroundTune';
+import { smartVoice } from '../lib/smartVoice';
 
 export interface TutorialStep {
   id: string;
@@ -47,21 +48,21 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'intro-welcome',
     stepNumber: 0,
-    titleBn: 'ওয়াসিম স্যার ফিজিক্সে স্বাগতম · ডিজিটাল প্ল্যাটফর্ম গাইড',
-    shortLabelBn: 'স্বাগতম ও পরিচিতি',
-    targetLabelBn: 'এইচএসসি ফিজিক্স গাইড',
-    durationSec: 8,
+    titleBn: '👑 WELCOME ISMAIL HOSSAIN (সাব্বির ভাই KING) · ওয়াসিম স্যার ফিজিক্স',
+    shortLabelBn: '👑 রয়্যাল ওয়েলকাম',
+    targetLabelBn: 'সাব্বির ভাই KING 👑 ও সকল শিক্ষার্থী',
+    durationSec: 9,
     subtitleBn:
-      'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের স্বাগতম। এই ভিডিওতে ওয়েবসাইট ব্যবহারের নিয়ম ধাপে ধাপে দেখানো হচ্ছে।',
+      '👑 Welcome Ismail Hossain (সাব্বির ভাই The King 👑) এবং চট্টগ্রামসহ সারা দেশের সকল মেধাবী শিক্ষার্থীদের ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে স্বাগতম!',
     narrationBn:
-      'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের সবাইকে স্বাগতম। এই ভিডিওতে আমরা ধাপে ধাপে দেখবো কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে লগইন করবে এবং অধ্যায়ভিত্তিক ক্লাস, বোর্ড নোট ও রেজাল্ট দেখবে।',
+      'আসসালামু আলাইকুম! ইসমাইল হোসেন, সাব্বির ভাই দ্যা কিং, এবং দেশের সকল মেধাবী শিক্ষার্থীদের ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে আন্তরিক স্বাগতম। এই ভিডিওতে মোবাইল স্ক্রিনে ওয়েবসাইট ব্যবহারের সহজ নিয়ম দেখানো হচ্ছে। চলুন শুরু করা যাক!',
     highlights: [
-      'ওয়াসিম স্যার ফিজিক্স ডিজিটাল ক্লাসরুম ও অনলাইন পোর্টালে স্বাগতম।',
-      'রেজিস্ট্রেশন, লগইন, ক্লাস ও রেজাল্ট দেখার পূর্ণ নিয়ম এই ভিডিওতে দেখানো হচ্ছে।',
+      '👑 Welcome Ismail Hossain (সাব্বির ভাই King) ও সকল মেধাবী শিক্ষার্থী!',
+      'মোবাইল স্ক্রিনে কীভাবে রেজিস্ট্রেশন, লগইন, ক্লাস ও রেজাল্ট দেখবে তা সহজে দেখানো হচ্ছে।',
     ],
-    accentHex: '#EC4899',
-    badgeText: 'শুরু · স্বাগতম ও পরিচিতি',
-    urlPath: 'wasimsirphysics.web.app',
+    accentHex: '#F59E0B',
+    badgeText: '👑 KING WELCOME & INTRO',
+    urlPath: 'wasimsirphysics.web.app/welcome',
   },
   {
     id: 'enter-portal',
@@ -412,6 +413,49 @@ function drawTutorialFrameToCanvas(
   const contentY = navY + 52;
 
   if (stepIndex === 0) {
+    // SCENE 0: ROYAL WELCOME FOR ISMAIL HOSSAIN (SABBIR BHAI THE KING 👑)
+    roundRectPath(ctx, bx + 160, contentY + 24, bw - 320, bh - 110, 16);
+    ctx.fillStyle = '#141724';
+    ctx.fill();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Golden Crown & Royal Badge
+    roundRectPath(ctx, bx + 220, contentY + 54, bw - 440, 52, 26);
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.15)';
+    ctx.fill();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FBBF24';
+    ctx.font = 'bold 22px "Anek Bangla", sans-serif';
+    ctx.fillText('👑 WELCOME ISMAIL HOSSAIN (সাব্বির ভাই KING 👑)', bx + 300, contentY + 88);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 28px "Anek Bangla", sans-serif';
+    ctx.fillText('ওয়াসিম স্যার ফিজিক্স ডিজিটাল ক্লাসরুম', bx + 280, contentY + 160);
+
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = '600 18px "Noto Sans Bengali", sans-serif';
+    ctx.fillText('কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান', bx + 310, contentY + 196);
+
+    roundRectPath(ctx, bx + 220, contentY + 224, bw - 440, 84, 12);
+    ctx.fillStyle = '#0F121C';
+    ctx.fill();
+    ctx.strokeStyle = '#2E3442';
+    ctx.stroke();
+
+    ctx.fillStyle = '#FDE68A';
+    ctx.font = 'bold 16px "Noto Sans Bengali", sans-serif';
+    ctx.fillText('সাব্বির ভাই ও সকল মেধাবী শিক্ষার্থীদের আন্তরিক স্বাগতম!', bx + 250, contentY + 256);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '500 14px "Noto Sans Bengali", sans-serif';
+    ctx.fillText('মোবাইল স্ক্রিনে কীভাবে রেজিস্ট্রেশন, লগইন, ক্লাস ও নোট পাবে তা ধাপে ধাপে দেখানো হচ্ছে।', bx + 250, contentY + 285);
+
+    drawCanvasFocusBox(ctx, bx + 220, contentY + 54, bw - 440, 52, '👑 রয়্যাল স্বাগতম ও পরিচিতি', '#F59E0B', pulse, false);
+  } else if (stepIndex === 1) {
     // Full Public Homepage Miniature
     const tabs = ['হোম', 'ইন্সট্রাক্টর', 'গ্যালারি', 'নোটিশ', 'পাঠ্যক্রম', 'ফিজিক্স ল্যাব'];
     ctx.fillStyle = '#14171D';
@@ -478,7 +522,7 @@ function drawTutorialFrameToCanvas(
     } else {
       drawCanvasFocusBox(ctx, heroBtnX, heroBtnY, 245, 42, 'অথবা এখান থেকে রেজিস্ট্রেশন / লগইন করো', '#F472B6', pulse, true);
     }
-  } else if (stepIndex === 1) {
+  } else if (stepIndex === 2) {
     // Full Student Portal: Registration Tab & Fields
     const cardX = bx + 300;
     const cardY = contentY + 14;
@@ -553,7 +597,7 @@ function drawTutorialFrameToCanvas(
     } else {
       drawCanvasFocusBox(ctx, subBtnX, subBtnY, cardW - 56, 40, '৩. এখানে ক্লিক করে সাবমিট করো', '#22C55E', pulse, true);
     }
-  } else if (stepIndex === 2) {
+  } else if (stepIndex === 3) {
     // Full Verification + Approval Request Page inside Browser
     const leftX = bx + 44;
     const topY = contentY + 24;
@@ -616,7 +660,7 @@ function drawTutorialFrameToCanvas(
     } else {
       drawCanvasFocusBox(ctx, reqBtnX, reqBtnY, 240, 42, 'তথ্য দিয়ে অ্যাপ্রুভাল রিকোয়েস্ট পাঠাও', '#22C55E', pulse, true);
     }
-  } else if (stepIndex === 3) {
+  } else if (stepIndex === 4) {
     // Full Student Login Card with Separate Mobile & Gmail Tabs
     const cardX = bx + 320;
     const cardY = contentY + 20;
@@ -690,7 +734,7 @@ function drawTutorialFrameToCanvas(
     } else {
       drawCanvasFocusBox(ctx, loginBtnX, loginBtnY, tabBoxW, 44, 'এবার এখানে ক্লিক করে প্রবেশ করো', '#22C55E', pulse, true);
     }
-  } else if (stepIndex === 4) {
+  } else if (stepIndex === 5) {
     // Full Classroom View inside Browser
     const barX = bx + 28;
     const barY = contentY + 14;
@@ -984,43 +1028,16 @@ export function StudentTutorialModal({
   );
 
   const stopSpeech = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      backgroundTune.setDucked(false);
-    }
+    smartVoice.cancel();
   }, []);
 
   const speakStep = useCallback((step: TutorialStep) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setVoiceSupportNote('এই ব্রাউজারে ভয়েস প্লেব্যাক পাওয়া যায়নি — স্ক্রিনে বাংলা সাবটাইটেল দেখে নিতে পারো।');
-      return;
-    }
-    window.speechSynthesis.cancel();
-    backgroundTune.setDucked(true);
-
-    const utterance = new SpeechSynthesisUtterance(step.narrationBn);
-    const voices = window.speechSynthesis.getVoices();
-    const bnVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith('bn-bd')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('bn'));
-    if (bnVoice) {
-      utterance.voice = bnVoice;
-      utterance.lang = bnVoice.lang;
-      setVoiceSupportNote(null);
-    } else {
-      utterance.lang = 'bn-BD';
-      setVoiceSupportNote('ডিভাইসে বাংলা ভয়েস প্যাক না থাকলে সাবটাইটেল দেখে অনুসরণ করো।');
-    }
-    utterance.rate = 0.94;
-
-    utterance.onend = () => {
-      backgroundTune.setDucked(false);
-    };
-    utterance.onerror = () => {
-      backgroundTune.setDucked(false);
-    };
-
-    window.speechSynthesis.speak(utterance);
+    backgroundTune.playSlideChime();
+    smartVoice.speak(step.narrationBn, {
+      onEnd: () => {
+        setVoiceSupportNote(null);
+      },
+    });
   }, []);
 
   useEffect(() => {
@@ -1355,25 +1372,30 @@ export function StudentTutorialModal({
 
               {/* FULL WEBSITE SCREEN BODY PER STEP */}
               <div className="p-3 sm:p-4 min-h-[295px] sm:min-h-[330px] observatory-grid-bg flex flex-col justify-between gap-3">
-                {/* SCENE 0: WELCOME & INTRO */}
+                {/* SCENE 0: ROYAL WELCOME & INTRO FOR ISMAIL HOSSAIN (SABBIR BHAI THE KING 👑) */}
                 {currentStepIdx === 0 && (
-                  <div className="my-auto text-center space-y-3 py-4">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-300 text-xs font-bold">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>স্বাগতম! এইচএসসি পদার্থবিজ্ঞান ডিজিটাল ক্লাসরুম</span>
+                  <div className="my-auto text-center space-y-3.5 py-4">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-purple-500/20 to-amber-500/20 border-2 border-amber-400/80 text-amber-300 text-xs sm:text-sm font-extrabold shadow-[0_0_25px_rgba(245,158,11,0.35)] animate-pulse">
+                      <span className="text-base">👑</span>
+                      <span>WELCOME ISMAIL HOSSAIN (সাব্বির ভাই THE KING 👑)</span>
                     </div>
 
                     <div className="space-y-1">
                       <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-md">
-                        ওয়াসিম স্যার ফিজিক্স
+                        ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্ম
                       </h3>
-                      <p className="text-xs sm:text-sm font-semibold text-sky-300">
+                      <p className="text-xs sm:text-sm font-bold text-amber-300">
                         কঠিন সূত্র নয়—যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান
                       </p>
                     </div>
 
-                    <div className="max-w-md mx-auto p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 shadow-md text-xs text-slate-200 leading-relaxed">
-                      ১ মিনিটের এই ভিডিওতে দেখবে কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে লগইন করবে এবং অধ্যায়ভিত্তিক ক্লাস, বোর্ড নোট ও রেজাল্ট দেখবে।
+                    <div className="max-w-md mx-auto p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/40 shadow-xl text-xs text-slate-200 leading-relaxed space-y-1">
+                      <div className="font-bold text-amber-400 text-sm">
+                        সাব্বির ভাই ও সকল মেধাবী শিক্ষার্থীদের রাজকীয় স্বাগতম! 👑
+                      </div>
+                      <p>
+                        এই ভিডিওতে সরাসরি মোবাইল স্ক্রিনে দেখবে কীভাবে ওয়েবসাইটে নতুন রেজিস্ট্রেশন করবে, মোবাইল বা জিমেইল দিয়ে সহজে লগইন করবে এবং ক্লাসরুম, বোর্ড নোট ও রেজাল্ট দেখবে।
+                      </p>
                     </div>
                   </div>
                 )}
