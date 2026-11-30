@@ -196,12 +196,17 @@ class BackgroundTuneEngine {
     const url = this.getOrCreateWavUrl();
     if (!url) return null;
 
-    const el = new Audio(url);
+    const el = document.createElement('audio');
+    el.src = url;
     el.loop = true;
     el.preload = 'auto';
     el.autoplay = true;
+    el.muted = false;
+    el.setAttribute('autoplay', '');
     el.setAttribute('playsinline', '');
     el.setAttribute('webkit-playsinline', '');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.display = 'none';
     el.volume = this.isDucked ? this.duckedVolume : this.normalVolume;
 
     el.addEventListener('playing', () => {
@@ -215,6 +220,20 @@ class BackgroundTuneEngine {
     el.addEventListener('pause', () => {
       this.isActuallyPlayingAudio = false;
     });
+
+    if (document.body) {
+      document.body.appendChild(el);
+    } else {
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          if (!el.isConnected && document.body) {
+            document.body.appendChild(el);
+          }
+        },
+        { once: true },
+      );
+    }
 
     this.audioEl = el;
     return el;

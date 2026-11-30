@@ -47,7 +47,6 @@ export function EmbeddedTutorialPlayer({
 }: EmbeddedTutorialPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [autoplayBlocked, setAutoplayBlocked] = useState(() => backgroundTune.getIsAutoplayBlocked());
 
   const effectivePlaying = isPlaying && !suspended;
   const lastSpokenStepRef = useRef<number>(-1);
@@ -97,11 +96,7 @@ export function EmbeddedTutorialPlayer({
     }
   }, [currentStep.narrationBn, effectivePlaying]);
 
-  useEffect(() => {
-    return backgroundTune.subscribeBlockState(setAutoplayBlocked);
-  }, []);
-
-  // Keep sound ON by default: attempt immediate start + attach capture-phase listeners until browser audio is audibly playing
+  // Keep sound ON by default: start immediately on open and auto-resume silently on any user/browser activity
   useEffect(() => {
     if (!effectivePlaying) return;
 
@@ -129,6 +124,7 @@ export function EmbeddedTutorialPlayer({
         document.removeEventListener(ev, tryResumeAudio, true);
       });
       window.removeEventListener('focus', onVisibilityOrFocus);
+      window.removeEventListener('pageshow', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
 
@@ -137,6 +133,7 @@ export function EmbeddedTutorialPlayer({
         document.addEventListener(ev, tryResumeAudio, { capture: true, passive: true });
       });
       window.addEventListener('focus', onVisibilityOrFocus);
+      window.addEventListener('pageshow', onVisibilityOrFocus);
       document.addEventListener('visibilitychange', onVisibilityOrFocus);
     }
 
@@ -226,7 +223,7 @@ export function EmbeddedTutorialPlayer({
   return (
     <div
       onClick={() => {
-        if (effectivePlaying && (!backgroundTune.isAudioAudibleNow() || autoplayBlocked)) {
+        if (effectivePlaying && !backgroundTune.isAudioAudibleNow()) {
           unlockAudio();
         }
       }}
@@ -281,13 +278,6 @@ export function EmbeddedTutorialPlayer({
             </span>
           </div>
         </div>
-
-        {/* Non-blocking Tap-to-Unblock hint ONLY if browser strictly blocked initial autoplay before first gesture */}
-        {effectivePlaying && autoplayBlocked && (
-          <div className="mt-2 mx-auto z-20 px-3 py-1 rounded-full bg-amber-500/95 text-slate-950 text-[11px] font-bold shadow-lg animate-pulse cursor-pointer">
-            🔊 টিউন ও ভয়েস শুনতে স্ক্রিনে একবার ট্যাপ করো
-          </div>
-        )}
 
         {/* Paused Overlay */}
         {!isPlaying && (
