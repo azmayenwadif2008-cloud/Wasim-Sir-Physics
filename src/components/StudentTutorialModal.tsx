@@ -26,7 +26,6 @@ import {
   X,
 } from 'lucide-react';
 import { backgroundTune } from '../lib/backgroundTune';
-import { smartVoice } from '../lib/smartVoice';
 
 export interface TutorialStep {
   id: string;
@@ -52,7 +51,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: 'ওয়াসিম স্যার ফিজিক্সে স্বাগতম · ডিজিটাল প্ল্যাটফর্ম গাইড',
     shortLabelBn: 'স্বাগতম ও পরিচিতি',
     targetLabelBn: 'এইচএসসি ফিজিক্স গাইড',
-    durationSec: 18,
+    durationSec: 12,
     subtitleBn:
       'আসসালামু আলাইকুম! ওয়াসিম স্যার ফিজিক্স ডিজিটাল প্ল্যাটফর্মে তোমাদের স্বাগতম। এই ভিডিওতে মোবাইল স্ক্রিনে ওয়েবসাইট ব্যবহারের নিয়ম ধাপে ধাপে দেখানো হচ্ছে।',
     narrationBn:
@@ -72,7 +71,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: 'হোমপেজ থেকে "স্টুডেন্ট প্যানেল"-এ প্রবেশ',
     shortLabelBn: 'হোমপেজ → স্টুডেন্ট প্যানেল',
     targetLabelBn: 'এখানে ক্লিক করে ঢোকো',
-    durationSec: 8,
+    durationSec: 6,
     subtitleBn:
       'পুরো ওয়েবসাইটের উপরের ডানদিকে "স্টুডেন্ট প্যানেল" বাটনে অথবা হিরো অংশের "স্টুডেন্ট রেজিস্ট্রেশন / লগইন" বক্সে ক্লিক করো।',
     narrationBn:
@@ -92,7 +91,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: '"নতুন রেজিস্ট্রেশন" ট্যাবে ক্লিক ও ফর্ম পূরণ',
     shortLabelBn: 'নতুন রেজিস্ট্রেশন',
     targetLabelBn: 'নতুন শিক্ষার্থী হলে এখানে ঢোকো',
-    durationSec: 13,
+    durationSec: 9,
     subtitleBn:
       'পোর্টাল পেজে "নতুন রেজিস্ট্রেশন" ট্যাব বক্সে ক্লিক করে নাম, অফিসের ১১ ডিজিট মোবাইল নাম্বার, আসল Gmail ও পাসওয়ার্ড দিয়ে সাবমিট করো।',
     narrationBn:
@@ -112,7 +111,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: 'Gmail ভেরিফিকেশন ও অ্যাপ্রুভাল নিশ্চিতকরণ',
     shortLabelBn: 'ভেরিফিকেশন বক্স',
     targetLabelBn: 'ভেরিফাই করে এই বাটনে চাপ দাও',
-    durationSec: 12,
+    durationSec: 9,
     subtitleBn:
       'তোমার Gmail ইনবক্স (বা Spam) থেকে লিংকে ক্লিক করো, তারপর ওয়েবসাইটের বক্স করা "আমি ভেরিফাই করেছি (এগিয়ে যাও)" বাটনে চাপ দাও।',
     narrationBn:
@@ -132,7 +131,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: 'একই ঘরে "মোবাইল নাম্বার" অথবা "Gmail" দিয়ে লগইন',
     shortLabelBn: 'মোবাইল / Gmail লগইন',
     targetLabelBn: 'মোবাইল বা Gmail দিয়ে ঢোকো',
-    durationSec: 13,
+    durationSec: 9,
     subtitleBn:
       '"স্টুডেন্ট লগইন" প্যানেলে একই ঘরে মোবাইল নাম্বার অথবা Gmail লিখে পাসওয়ার্ড দিয়ে সরাসরি প্রবেশ করা যায়!',
     narrationBn:
@@ -152,7 +151,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: '"আমার ক্লাসরুম"-এ অধ্যায়, ভিডিও ও Board PDF',
     shortLabelBn: 'ক্লাসরুম ও নোট বক্স',
     targetLabelBn: 'ক্লাস ও PDF দেখতে এখানে ক্লিক করো',
-    durationSec: 12,
+    durationSec: 9,
     subtitleBn:
       'ড্যাশবোর্ডে ঢুকে "আমার ক্লাসরুম" ট্যাবে অধ্যায় সিলেক্ট করো, ডানদিক থেকে লেকচার বেছে ভিডিও দেখো এবং "বোর্ড নোট PDF" ডাউনলোড করো।',
     narrationBn:
@@ -172,7 +171,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     titleBn: '"প্রোফাইল ও রেজাল্ট", "ব্যাচ নোটিশ" ও "ফিজিক্স ল্যাব"',
     shortLabelBn: 'রেজাল্ট, নোটিশ ও ল্যাব',
     targetLabelBn: 'রেজাল্ট ও নোটিশ দেখতে এখানে যাও',
-    durationSec: 13,
+    durationSec: 9,
     subtitleBn:
       'বক্স করা "প্রোফাইল ও রেজাল্ট" ট্যাবে CQ/MCQ নম্বর দেখো, "ব্যাচ নোটিশ"-এ পরীক্ষার রুটিন দেখো আর প্র্যাকটিসের জন্য "ফিজিক্স ল্যাব"-এ ঢোকো।',
     narrationBn:
@@ -998,7 +997,6 @@ export function StudentTutorialModal({
 }: StudentTutorialModalProps) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [voiceSupportNote, setVoiceSupportNote] = useState<string | null>(null);
 
   const lastSpokenStepRef = useRef<number>(-1);
   const wasOpenRef = useRef<boolean>(false);
@@ -1026,26 +1024,14 @@ export function StudentTutorialModal({
     Math.max(0, (elapsedSec - currentOffset.start) / currentStep.durationSec),
   );
 
-  const stopSpeech = useCallback(() => {
-    smartVoice.cancel();
-  }, []);
-
-  const speakStep = useCallback((step: TutorialStep) => {
+  const triggerStepChime = useCallback((_step: TutorialStep) => {
     backgroundTune.playSlideChime();
-    smartVoice.speak(step.narrationBn, {
-      stepNumber: step.audioStepNumber,
-      durationSec: step.durationSec,
-      onEnd: () => {
-        setVoiceSupportNote(null);
-      },
-    });
   }, []);
 
   useEffect(() => {
     if (!open) {
       if (wasOpenRef.current) {
         wasOpenRef.current = false;
-        stopSpeech();
         lastSpokenStepRef.current = -1;
       }
       return;
@@ -1054,20 +1040,18 @@ export function StudentTutorialModal({
     setElapsedSec(0);
     setIsPlaying(true);
     backgroundTune.start();
-  }, [open, stopSpeech]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     if (!isPlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
-      stopSpeech();
       backgroundTune.stop();
       return;
     }
 
     backgroundTune.start();
-    let holdElapsed = 0;
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -1077,22 +1061,7 @@ export function StudentTutorialModal({
       lastFrameTimeRef.current = now;
 
       setElapsedSec((prev) => {
-        const activeIdx = stepOffsets.findIndex((item) => prev < item.end);
-        const currentEnd =
-          activeIdx === -1 ? TOTAL_DURATION_SEC : stepOffsets[activeIdx].end;
         const next = prev + delta;
-
-        // Wait until current slide's narration finishes (max 6s safety cap) so words never get cut off
-        if (
-          next >= currentEnd - 0.04 &&
-          smartVoice.getIsSpeaking() &&
-          holdElapsed < 6
-        ) {
-          holdElapsed += delta;
-          return Math.max(prev, currentEnd - 0.04);
-        }
-
-        holdElapsed = 0;
         if (next >= TOTAL_DURATION_SEC) {
           setIsPlaying(false);
           return TOTAL_DURATION_SEC;
@@ -1108,19 +1077,16 @@ export function StudentTutorialModal({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
     };
-  }, [open, isPlaying, stepOffsets, stopSpeech]);
+  }, [open, isPlaying]);
 
   useEffect(() => {
     if (!open) return;
-    if (!isPlaying) {
-      stopSpeech();
-      return;
-    }
+    if (!isPlaying) return;
     if (lastSpokenStepRef.current !== currentStepIdx) {
       lastSpokenStepRef.current = currentStepIdx;
-      speakStep(currentStep);
+      triggerStepChime(currentStep);
     }
-  }, [open, isPlaying, currentStepIdx, currentStep, speakStep, stopSpeech]);
+  }, [open, isPlaying, currentStepIdx, currentStep, triggerStepChime]);
 
   useEffect(() => {
     if (!open) return;
@@ -1130,7 +1096,6 @@ export function StudentTutorialModal({
       }
     };
     const stopAllOnBackground = () => {
-      smartVoice.cancel();
       backgroundTune.stop();
       setIsPlaying(false);
     };
@@ -1192,10 +1157,7 @@ export function StudentTutorialModal({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                stopSpeech();
-                onClose();
-              }}
+              onClick={onClose}
               aria-label="টিউটোরিয়াল বন্ধ করো"
               className="p-2 text-slate-400 hover:text-white bg-[#181C24] border border-[#2E3442] rounded-lg cursor-pointer"
             >
@@ -1203,12 +1165,6 @@ export function StudentTutorialModal({
             </button>
           </div>
         </div>
-
-        {voiceSupportNote && (
-          <div className="px-4 sm:px-6 py-2 bg-[#181C24] border-b border-[#262B36] text-xs">
-            <span className="text-sky-300">{voiceSupportNote}</span>
-          </div>
-        )}
 
         {/* Two-Zone Layout: Full Website Interactive Preview Stage + Step Checklist */}
         <div className="grid grid-cols-1 lg:grid-cols-12">
@@ -1330,7 +1286,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 1: ENTIRE HOMEPAGE */}
-                {currentStepIdx === 1 && (
+                {currentStep.id === 'enter-portal' && (
                   <div className="space-y-3 my-auto">
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
                       <div className="sm:col-span-7 bg-[#14171D]/90 border border-[#262B36] rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
@@ -1403,7 +1359,7 @@ export function StudentTutorialModal({
                 )}
 
                 {/* SCENE 2: REGISTRATION INSIDE PORTAL PAGE */}
-                {currentStepIdx === 2 && (
+                {currentStep.id === 'register' && (
                   <div className="max-w-md w-full mx-auto bg-[#181C24] border border-[#262B36] rounded-xl overflow-hidden my-auto">
                     <div className="grid grid-cols-2 border-b border-[#262B36] bg-[#14171D] text-[11px] font-semibold">
                       <div className="py-2 text-center bg-[#181C24] text-purple-300 border-b-2 border-purple-400">
@@ -1823,7 +1779,6 @@ export function StudentTutorialModal({
                   <button
                     type="button"
                     onClick={() => {
-                      stopSpeech();
                       onClose();
                       onStartPortal();
                     }}

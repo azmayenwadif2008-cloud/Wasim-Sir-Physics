@@ -25,7 +25,6 @@ import {
   Wifi,
 } from 'lucide-react';
 import { backgroundTune } from '../lib/backgroundTune';
-import { smartVoice } from '../lib/smartVoice';
 import {
   TOTAL_DURATION_SEC,
   TUTORIAL_STEPS,
@@ -73,30 +72,17 @@ export function EmbeddedTutorialPlayer({
     Math.max(0, (elapsedSec - currentOffset.start) / currentStep.durationSec),
   );
 
-  const stopSpeech = useCallback(() => {
-    smartVoice.cancel();
-  }, []);
-
-  const speakCurrentStep = useCallback((step: TutorialStep) => {
+  const triggerStepChime = useCallback((_step: TutorialStep) => {
     backgroundTune.playSlideChime();
-    smartVoice.speak(step.narrationBn, {
-      stepNumber: step.audioStepNumber,
-      durationSec: step.durationSec,
-    });
   }, []);
 
   const unlockAudio = useCallback(() => {
     backgroundTune.initContext();
     if (effectivePlaying) {
       backgroundTune.start();
-    }
-    if (!smartVoice.getIsSpeaking() && effectivePlaying) {
       backgroundTune.playSlideChime();
-      smartVoice.unlockAudio(currentStep.narrationBn, currentStep.audioStepNumber);
-    } else {
-      smartVoice.unlockAudio();
     }
-  }, [currentStep.narrationBn, currentStep.audioStepNumber, effectivePlaying]);
+  }, [effectivePlaying]);
 
   // Keep sound ON by default: start immediately on open and auto-resume silently on user gesture while active
   useEffect(() => {
@@ -133,10 +119,9 @@ export function EmbeddedTutorialPlayer({
     return detachGestures;
   }, [effectivePlaying, unlockAudio]);
 
-  // Immediately stop tune, voice, and video if user exits via Home button, switches app/tab, or backgrounds page
+  // Immediately stop tune and video if user exits via Home button, switches app/tab, or backgrounds page
   useEffect(() => {
     const stopAllOnLeave = () => {
-      smartVoice.cancel();
       backgroundTune.stop();
       setIsPlaying(false);
     };
@@ -154,7 +139,6 @@ export function EmbeddedTutorialPlayer({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pagehide', stopAllOnLeave);
       window.removeEventListener('beforeunload', stopAllOnLeave);
-      smartVoice.cancel();
       backgroundTune.stop();
     };
   }, []);
@@ -164,13 +148,11 @@ export function EmbeddedTutorialPlayer({
     if (!effectivePlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
-      stopSpeech();
       backgroundTune.stop();
       return;
     }
 
     backgroundTune.start();
-    let holdElapsed = 0;
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -180,22 +162,7 @@ export function EmbeddedTutorialPlayer({
       lastFrameTimeRef.current = now;
 
       setElapsedSec((prev) => {
-        const activeIdx = stepOffsets.findIndex((item) => prev < item.end);
-        const currentEnd =
-          activeIdx === -1 ? TOTAL_DURATION_SEC : stepOffsets[activeIdx].end;
         const next = prev + delta;
-
-        // Wait until current slide's narration finishes (max 6s safety cap) so voice never cuts off
-        if (
-          next >= currentEnd - 0.04 &&
-          smartVoice.getIsSpeaking() &&
-          holdElapsed < 6
-        ) {
-          holdElapsed += delta;
-          return Math.max(prev, currentEnd - 0.04);
-        }
-
-        holdElapsed = 0;
         // Loop back to Step 0 when whole tutorial finishes
         if (next >= TOTAL_DURATION_SEC) {
           lastSpokenStepRef.current = -1;
@@ -212,27 +179,25 @@ export function EmbeddedTutorialPlayer({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
     };
-  }, [effectivePlaying, stepOffsets, stopSpeech]);
+  }, [effectivePlaying]);
 
-  // Synchronize audio chime & smart voiceover whenever step advances
+  // Synchronize slide chime whenever step advances
   useEffect(() => {
     if (!effectivePlaying) return;
     if (lastSpokenStepRef.current !== currentStepIdx) {
       lastSpokenStepRef.current = currentStepIdx;
-      speakCurrentStep(currentStep);
+      triggerStepChime(currentStep);
     }
-  }, [effectivePlaying, currentStepIdx, currentStep, speakCurrentStep]);
+  }, [effectivePlaying, currentStepIdx, currentStep, triggerStepChime]);
 
   const handleTogglePlay = () => {
     const next = !isPlaying;
     setIsPlaying(next);
     if (!next) {
-      stopSpeech();
       backgroundTune.stop();
     } else {
       backgroundTune.initContext();
       backgroundTune.start();
-      smartVoice.unlockAudio(currentStep.narrationBn, currentStep.audioStepNumber);
       lastSpokenStepRef.current = -1;
     }
   };
@@ -388,7 +353,7 @@ export function EmbeddedTutorialPlayer({
                 )}
 
                 {/* SCENE 1: MOBILE HOMEPAGE & STUDENT PANEL ENTRY */}
-                {currentStepIdx === 1 && (
+                {currentStep.id === 'enter-portal' && (
                   <div className="my-auto space-y-2 text-left">
                     {/* Mobile Site Header */}
                     <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900/90 border border-slate-700/80">
@@ -429,7 +394,7 @@ export function EmbeddedTutorialPlayer({
                 )}
 
                 {/* SCENE 2: MOBILE REGISTRATION FORM */}
-                {currentStepIdx === 2 && (
+                {currentStep.id === 'register' && (
                   <div className="my-auto space-y-1.5 text-left">
                     {/* Tabs */}
                     <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-950 border border-slate-800 rounded-lg text-[10px] font-bold">

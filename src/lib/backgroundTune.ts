@@ -15,8 +15,8 @@ class BackgroundTuneEngine {
   private listeners: Set<TuneListener> = new Set();
   private blockListeners: Set<BlockListener> = new Set();
 
-  private normalVolume = 0.42;
-  private duckedVolume = 0.18;
+  private normalVolume = 0.9;
+  private duckedVolume = 0.9;
   private isDucked = false;
 
   private fallbackMasterGain: GainNode | null = null;
@@ -284,7 +284,7 @@ class BackgroundTuneEngine {
   public setDucked(ducked: boolean) {
     this.isDucked = ducked;
     if (this.audioEl) {
-      this.audioEl.volume = ducked ? this.duckedVolume : this.normalVolume;
+      this.audioEl.volume = this.normalVolume;
     }
   }
 
