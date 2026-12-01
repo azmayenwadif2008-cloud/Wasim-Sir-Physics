@@ -30,18 +30,31 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/",
       "headers": [
         {
           "key": "Link",
           "value": "<https://wasimsirphysics.dpdns.org/>; rel=\"canonical\""
         }
       ]
+    },
+    {
+      "source": "/(sitemap\\.xml|robots\\.txt|google.*\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "all"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!robots\\.txt|sitemap\\.xml|google.*\\.html|site\\.webmanifest|favicon\\.|icon-|apple-touch-icon|logo\\.png|assets/|src/).*)",
       "destination": "/index.html"
     }
   ]

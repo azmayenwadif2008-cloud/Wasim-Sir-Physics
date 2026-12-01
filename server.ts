@@ -33,7 +33,9 @@ app.use((req, res) => {
   }
   if (fs.existsSync(indexPath)) {
     res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Link', '<https://wasimsirphysics.dpdns.org/>; rel="canonical"');
+    if (req.path === '/') {
+      res.setHeader('Link', '<https://wasimsirphysics.dpdns.org/>; rel="canonical"');
+    }
     res.sendFile(indexPath);
     return;
   }
