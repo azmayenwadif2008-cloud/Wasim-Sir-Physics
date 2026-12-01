@@ -39,7 +39,33 @@
       ]
     },
     {
-      "source": "/(sitemap\\.xml|robots\\.txt|google.*\\.html)",
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "all"
+        }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "all"
+        }
+      ]
+    },
+    {
+      "source": "/google70ebdc5df737a579.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -54,7 +80,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!robots\\.txt|sitemap\\.xml|google.*\\.html|site\\.webmanifest|favicon\\.|icon-|apple-touch-icon|logo\\.png|assets/|src/).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
