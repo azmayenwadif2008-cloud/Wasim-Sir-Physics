@@ -349,6 +349,7 @@ interface PortalContextValue {
     request: AdminRequest,
     decision: 'approved' | 'rejected',
   ) => Promise<void>;
+  removeAdminRequest: (requestUid: string) => Promise<void>;
   revokeAdminAccess: (admin: AdminUser) => Promise<void>;
   resendAdminVerification: () => Promise<void>;
   refreshVerifiedSession: () => Promise<boolean>;
@@ -389,6 +390,7 @@ interface PortalContextValue {
     request: EnrollmentRequest,
     decision: 'approved' | 'rejected',
   ) => Promise<void>;
+  removeEnrollmentRequest: (requestUid: string) => Promise<void>;
   publishStudentResult: (input: StudentResultInput) => Promise<void>;
   updateStudentResult: (resultId: string, input: StudentResultInput) => Promise<void>;
   removeStudentResult: (resultId: string) => Promise<void>;
@@ -1164,7 +1166,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     const unsubRequests = onSnapshot(
       query(collection(adminDb, 'enrollmentRequests'), orderBy('createdAt', 'desc')),
       (snap) => {
-        setAllRequests(snap.docs.map((d) => d.data() as EnrollmentRequest));
+        setAllRequests(
+          snap.docs.map((d) => ({
+            ...(d.data() as EnrollmentRequest),
+            uid: d.id,
+          })),
+        );
       },
       (error) => {
         handleFirestoreError(
@@ -1235,7 +1242,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       ? onSnapshot(
           query(collection(adminDb, 'adminRequests'), orderBy('createdAt', 'desc')),
           (snap) => {
-            setAllAdminRequests(snap.docs.map((d) => d.data() as AdminRequest));
+            setAllAdminRequests(
+              snap.docs.map((d) => ({
+                ...(d.data() as AdminRequest),
+                uid: d.id,
+              })),
+            );
           },
           (error) => {
             handleFirestoreError(
@@ -1992,6 +2004,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     if (!adminUser || !isBootstrapAdmin) {
       throw new Error('কেবল প্রধান অ্যাডমিন (Azmayen Wadif) অন্য অ্যাডমিনদের অনুমোদন দিতে পারবেন।');
     }
+    const adminRef = doc(adminDb, 'admins', request.uid);
+    const existingAdminSnap = await getDoc(adminRef);
     const batch = writeBatch(adminDb);
     const now = serverTimestamp();
 
@@ -2002,8 +2016,6 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (decision === 'approved') {
-      const adminRef = doc(adminDb, 'admins', request.uid);
-      const existingAdminSnap = await getDoc(adminRef);
       if (existingAdminSnap.exists()) {
         batch.update(adminRef, {
           email: request.email.trim().toLowerCase(),
@@ -2023,8 +2035,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           updatedAt: now,
         });
       }
-    } else {
-      batch.delete(doc(adminDb, 'admins', request.uid));
+    } else if (existingAdminSnap.exists()) {
+      batch.delete(adminRef);
     }
 
     try {
@@ -2034,6 +2046,22 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         error,
         OperationType.WRITE,
         `adminRequests/${request.uid}`,
+        adminAuth.currentUser,
+      );
+    }
+  };
+
+  const removeAdminRequest = async (requestUid: string) => {
+    if (!adminUser || !isBootstrapAdmin) {
+      throw new Error('কেবল প্রধান অ্যাডমিন (Azmayen Wadif) আবেদন মুছে ফেলতে পারবেন।');
+    }
+    try {
+      await deleteDoc(doc(adminDb, 'adminRequests', requestUid));
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `adminRequests/${requestUid}`,
         adminAuth.currentUser,
       );
     }
@@ -2797,46 +2825,61 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     decision: 'approved' | 'rejected',
   ) => {
     if (!adminUser || !isAdmin) throw new Error('Admin access required.');
+    if (decision === 'rejected') {
+      try {
+        await updateDoc(doc(adminDb, 'enrollmentRequests', request.uid), {
+          status: 'rejected',
+          updatedAt: serverTimestamp(),
+        });
+        return;
+      } catch (error) {
+        handleFirestoreError(
+          error,
+          OperationType.UPDATE,
+          `enrollmentRequests/${request.uid}`,
+          adminAuth.currentUser,
+        );
+      }
+    }
+
     const batch = writeBatch(adminDb);
     const now = serverTimestamp();
 
     batch.update(doc(adminDb, 'enrollmentRequests', request.uid), {
-      status: decision,
+      status: 'approved',
       updatedAt: now,
     });
 
-    if (decision === 'approved') {
-      const emailKey = request.email.trim().toLowerCase();
-      const enrollRef = doc(adminDb, 'enrollments', emailKey);
-      const existingSnap = await getDoc(enrollRef);
-      if (existingSnap.exists()) {
-        const prev = existingSnap.data() as Enrollment;
-        batch.update(enrollRef, {
-          studentName: request.studentName.trim().slice(0, 100),
-          college: (request.college ?? prev.college ?? '').trim().slice(0, 120),
-          phone: (request.phone || prev.phone || '').trim().slice(0, 24),
-          rollNumber: prev.rollNumber || `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
-          status: 'active',
-          addedByUid:
-            prev.addedByUid && /^[a-zA-Z0-9_\-]+$/.test(prev.addedByUid)
-              ? prev.addedByUid
-              : adminUser.uid,
-          updatedAt: now,
-        });
-      } else {
-        batch.set(enrollRef, {
-          email: emailKey,
-          studentName: request.studentName.trim().slice(0, 100),
-          batch: 'HSC-28',
-          college: (request.college ?? '').trim().slice(0, 120),
-          phone: (request.phone ?? '').trim().slice(0, 24),
-          rollNumber: `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
-          status: 'active',
-          addedByUid: adminUser.uid,
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
+    const emailKey = request.email.trim().toLowerCase();
+    const enrollRef = doc(adminDb, 'enrollments', emailKey);
+    const existingSnap = await getDoc(enrollRef);
+    if (existingSnap.exists()) {
+      const prev = existingSnap.data() as Enrollment;
+      batch.update(enrollRef, {
+        studentName: request.studentName.trim().slice(0, 100),
+        college: (request.college ?? prev.college ?? '').trim().slice(0, 120),
+        phone: (request.phone || prev.phone || '').trim().slice(0, 24),
+        rollNumber: prev.rollNumber || `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
+        status: 'active',
+        addedByUid:
+          prev.addedByUid && /^[a-zA-Z0-9_\-]+$/.test(prev.addedByUid)
+            ? prev.addedByUid
+            : adminUser.uid,
+        updatedAt: now,
+      });
+    } else {
+      batch.set(enrollRef, {
+        email: emailKey,
+        studentName: request.studentName.trim().slice(0, 100),
+        batch: 'HSC-28',
+        college: (request.college ?? '').trim().slice(0, 120),
+        phone: (request.phone ?? '').trim().slice(0, 24),
+        rollNumber: `HSC28-${request.uid.slice(0, 4).toUpperCase()}`,
+        status: 'active',
+        addedByUid: adminUser.uid,
+        createdAt: now,
+        updatedAt: now,
+      });
     }
 
     try {
@@ -2846,6 +2889,20 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         error,
         OperationType.WRITE,
         `enrollmentRequests/${request.uid}`,
+        adminAuth.currentUser,
+      );
+    }
+  };
+
+  const removeEnrollmentRequest = async (requestUid: string) => {
+    if (!adminUser || !isAdmin) throw new Error('Admin access required.');
+    try {
+      await deleteDoc(doc(adminDb, 'enrollmentRequests', requestUid));
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `enrollmentRequests/${requestUid}`,
         adminAuth.currentUser,
       );
     }
@@ -3004,6 +3061,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       sendAdminPasswordReset,
       linkAdminPassword,
       resolveAdminRequest,
+      removeAdminRequest,
       revokeAdminAccess,
       resendAdminVerification,
       refreshVerifiedSession,
@@ -3025,6 +3083,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       bulkAddEnrollments,
       removeEnrollment,
       resolveEnrollmentRequest,
+      removeEnrollmentRequest,
       publishStudentResult,
       updateStudentResult,
       removeStudentResult,

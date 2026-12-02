@@ -259,7 +259,7 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt;
       allow delete: if isBootstrapAdmin() && isValidId(uid)
-        && existing().email.lower() != 'azmayen.wadif2008@gmail.com';
+        && (resource == null || existing().email.lower() != 'azmayen.wadif2008@gmail.com');
     }
 
     match /adminRequests/{uid} {

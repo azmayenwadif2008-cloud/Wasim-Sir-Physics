@@ -295,12 +295,14 @@ export function AdminStudio() {
     bulkAddEnrollments,
     removeEnrollment,
     resolveEnrollmentRequest,
+    removeEnrollmentRequest,
     publishStudentResult,
     updateStudentResult,
     removeStudentResult,
     linkAdminPassword,
     sendAdminPasswordReset,
     resolveAdminRequest,
+    removeAdminRequest,
     revokeAdminAccess,
   } = usePortal();
 
@@ -702,6 +704,19 @@ export function AdminStudio() {
     }
   };
 
+  const handleRemoveStudentRequest = async (req: EnrollmentRequest) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await removeEnrollmentRequest(req.uid);
+      showToast(`${req.studentName}-এর আবেদন তালিকা থেকে মুছে ফেলা হয়েছে।`);
+    } catch (err) {
+      setErrorMsg(formatAdminStudioError(err, 'Failed to delete student request.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRemoveEnrollment = async (en: Enrollment) => {
     setBusy(true);
     setErrorMsg(null);
@@ -901,7 +916,20 @@ export function AdminStudio() {
           : `${req.displayName}-এর অ্যাডমিন আবেদন বাতিল করা হয়েছে।`,
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'অ্যাডমিন অনুমোদন আপডেট করা যায়নি।');
+      setErrorMsg(formatAdminStudioError(err, 'অ্যাডমিন অনুমোদন আপডেট করা যায়নি।'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveAdminReq = async (req: AdminRequest) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await removeAdminRequest(req.uid);
+      showToast(`${req.displayName}-এর অ্যাডমিন আবেদন মুছে ফেলা হয়েছে।`);
+    } catch (err) {
+      setErrorMsg(formatAdminStudioError(err, 'অ্যাডমিন আবেদন মুছে ফেলা যায়নি।'));
     } finally {
       setBusy(false);
     }
@@ -2050,15 +2078,26 @@ export function AdminStudio() {
                         {req.college && <span>{req.college}</span>}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleResolveStudentRequest(req, 'approved')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Re-Approve</span>
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleResolveStudentRequest(req, 'approved')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>Re-Approve</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleRemoveStudentRequest(req)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-200 bg-rose-950/50 border border-rose-500/40 hover:bg-rose-900/60 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>মুছে ফেলুন</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2912,6 +2951,20 @@ export function AdminStudio() {
       {/* Tab 5: Admin Team & Approval Queue (Bootstrap Owner Only) */}
       {tab === 'admins' && isBootstrapAdmin && (
         <div className="space-y-8">
+          {statusMessage && (
+            <div className="flex items-center gap-2 p-3.5 rounded-xl bg-green-950/60 border border-green-700 text-green-200 text-xs font-medium">
+              <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
+              <span>{statusMessage}</span>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="flex items-center gap-2 p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs font-medium">
+              <XCircle className="w-4 h-4 text-rose-300 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
           <div className="bg-[#181C24] border border-amber-500/40 rounded-xl overflow-hidden">
             <div className="px-6 py-4 bg-amber-950/25 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -3068,15 +3121,26 @@ export function AdminStudio() {
                         {req.phone} · {req.email}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleResolveAdminReq(req, 'approved')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>পুনরায় Approve করুন</span>
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleResolveAdminReq(req, 'approved')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-green-400 hover:bg-green-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>পুনরায় Approve করুন</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleRemoveAdminReq(req)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-200 bg-rose-950/50 border border-rose-500/40 hover:bg-rose-900/60 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>মুছে ফেলুন</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
