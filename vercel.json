@@ -76,6 +76,19 @@
           "value": "all"
         }
       ]
+    },
+    {
+      "source": "/(favicon\\.ico|favicon\\.png|favicon-96x96\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|logo\\.png|site\\.webmanifest)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, must-revalidate"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "all"
+        }
+      ]
     }
   ],
   "rewrites": [
