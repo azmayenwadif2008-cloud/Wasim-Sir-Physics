@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CampusGallery } from './components/CampusGallery';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { GameSplashIntro } from './components/GameSplashIntro';
 import { LandingShowcase, type ShowcasePageId } from './components/LandingShowcase';
 import { Navbar, type AppPageId } from './components/Navbar';
 import { ProjectileLab } from './components/ProjectileLab';
@@ -70,6 +71,12 @@ function PortalShell() {
     preset?: 'default' | 'neymar';
     seq: number;
   } | null>(null);
+  const [showSplashIntro, setShowSplashIntro] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return !(params.get('mode') === 'resetPassword' && Boolean(params.get('oobCode')));
+  });
+
   const [authRoleRequest, setAuthRoleRequest] = useState<{
     role: 'student' | 'admin';
     seq: number;
@@ -179,6 +186,10 @@ function PortalShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#111318] text-[#F3F4F6]">
+      {showSplashIntro && (
+        <GameSplashIntro onFinish={() => setShowSplashIntro(false)} />
+      )}
+
       <Navbar
         activePage={activePage}
         activePanelRole={authRoleRequest.role}
