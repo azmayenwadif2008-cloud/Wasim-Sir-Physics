@@ -11,6 +11,7 @@ class BackgroundTuneEngine {
   private audioEl: HTMLAudioElement | null = null;
   private isPlaying = false;
   private isActuallyPlayingAudio = false;
+  private isPlayPending = false;
   private autoplayBlocked = false;
   private userMuted = false;
   private listeners: Set<TuneListener> = new Set();
@@ -76,31 +77,40 @@ class BackgroundTuneEngine {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
     if (this.audioEl) return this.audioEl;
 
-    const audioPath = '/assets/aistudio/Education_Background_Music_No_Copyright_Study_Royalty_Free_Music_MP3_160K__11228aeb.mp3';
+    const audioPath =
+      '/assets/aistudio/Education_Background_Music_No_Copyright_Study_Royalty_Free_Music_MP3_160K__11228aeb.mp3';
 
     const el = document.createElement('audio');
     el.src = audioPath;
     el.loop = true;
     el.preload = 'auto';
-    el.autoplay = true;
     el.muted = false;
-    el.setAttribute('autoplay', '');
     el.setAttribute('playsinline', '');
     el.setAttribute('webkit-playsinline', '');
     el.setAttribute('aria-hidden', 'true');
     el.style.display = 'none';
     el.volume = this.isDucked ? this.duckedVolume : this.normalVolume;
+    el.load();
 
     el.addEventListener('playing', () => {
       this.isActuallyPlayingAudio = true;
+      this.isPlaying = true;
       if (this.autoplayBlocked) {
         this.autoplayBlocked = false;
         this.notifyBlock();
       }
+      this.notify();
     });
 
     el.addEventListener('pause', () => {
       this.isActuallyPlayingAudio = false;
+      this.notify();
+    });
+
+    el.addEventListener('canplay', () => {
+      if (this.isPlaying && !this.userMuted && !this.autoplayBlocked && el.paused && !this.isPlayPending) {
+        void el.play().catch(() => {});
+      }
     });
 
     if (document.body) {
@@ -193,41 +203,61 @@ class BackgroundTuneEngine {
     }
 
     this.isPlaying = true;
-    this.notify();
-
     this.ensureSfxContext();
     const el = this.ensureAudioElement();
 
     if (el) {
+      el.muted = false;
       el.volume = this.isDucked ? this.duckedVolume : this.normalVolume;
-      if (el.paused) {
-        const playPromise = el.play();
-        if (playPromise && typeof playPromise.then === 'function') {
-          playPromise
-            .then(() => {
-              this.isActuallyPlayingAudio = true;
-              if (this.autoplayBlocked) {
-                this.autoplayBlocked = false;
-                this.notifyBlock();
-              }
-            })
-            .catch(() => {
-              if (this.isPlaying && !this.autoplayBlocked) {
-                this.autoplayBlocked = true;
-                this.notifyBlock();
-              }
-            });
-        }
-      } else {
+      if (!el.paused) {
         this.isActuallyPlayingAudio = true;
         if (this.autoplayBlocked) {
           this.autoplayBlocked = false;
           this.notifyBlock();
         }
+        this.notify();
+        return true;
+      }
+
+      if (this.isPlayPending) {
+        return true;
+      }
+
+      this.isPlayPending = true;
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            this.isPlayPending = false;
+            if (!this.isPlaying || this.userMuted) {
+              el.pause();
+              return;
+            }
+            this.isActuallyPlayingAudio = true;
+            if (this.autoplayBlocked) {
+              this.autoplayBlocked = false;
+              this.notifyBlock();
+            }
+            this.notify();
+          })
+          .catch(() => {
+            this.isPlayPending = false;
+            this.isActuallyPlayingAudio = false;
+            if (this.isPlaying && !this.userMuted) {
+              if (!this.autoplayBlocked) {
+                this.autoplayBlocked = true;
+                this.notifyBlock();
+              }
+              this.notify();
+            }
+          });
+      } else {
+        this.isPlayPending = false;
       }
       return true;
     }
 
+    this.notify();
     return this.startWebAudioFallback();
   }
 
@@ -264,7 +294,7 @@ class BackgroundTuneEngine {
 
   public stop() {
     this.isPlaying = false;
-    this.notify();
+    this.isPlayPending = false;
 
     if (this.autoplayBlocked) {
       this.autoplayBlocked = false;
@@ -275,6 +305,7 @@ class BackgroundTuneEngine {
       this.audioEl.pause();
     }
     this.isActuallyPlayingAudio = false;
+    this.notify();
 
     if (this.fallbackLoopTimer !== null) {
       clearTimeout(this.fallbackLoopTimer);
@@ -283,7 +314,7 @@ class BackgroundTuneEngine {
   }
 
   public toggle(): boolean {
-    if (this.isPlaying) {
+    if (this.getIsPlaying()) {
       this.userMuted = true;
       this.stop();
       return false;
@@ -303,12 +334,12 @@ class BackgroundTuneEngine {
   }
 
   public getIsPlaying(): boolean {
-    return this.isPlaying;
+    return this.isPlaying && !this.autoplayBlocked && !this.userMuted;
   }
 
   public subscribe(listener: TuneListener): () => void {
     this.listeners.add(listener);
-    listener(this.isPlaying);
+    listener(this.getIsPlaying());
     return () => {
       this.listeners.delete(listener);
     };
@@ -323,7 +354,8 @@ class BackgroundTuneEngine {
   }
 
   private notify() {
-    this.listeners.forEach((l) => l(this.isPlaying));
+    const audible = this.getIsPlaying();
+    this.listeners.forEach((l) => l(audible));
   }
 
   private notifyBlock() {

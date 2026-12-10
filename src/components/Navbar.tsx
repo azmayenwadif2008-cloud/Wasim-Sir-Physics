@@ -93,9 +93,17 @@ export function Navbar({
   onNavigatePage,
 }: NavbarProps) {
   const [audioActive, setAudioActive] = useState(() => backgroundTune.getIsPlaying());
+  const [autoplayBlocked, setAutoplayBlocked] = useState(() =>
+    backgroundTune.getIsAutoplayBlocked(),
+  );
 
   useEffect(() => {
-    return backgroundTune.subscribe(setAudioActive);
+    const unsubPlay = backgroundTune.subscribe(setAudioActive);
+    const unsubBlock = backgroundTune.subscribeBlockState(setAutoplayBlocked);
+    return () => {
+      unsubPlay();
+      unsubBlock();
+    };
   }, []);
 
   return (
@@ -118,12 +126,19 @@ export function Navbar({
               onClick={() => backgroundTune.toggle()}
               title={audioActive ? 'মিউজিক বন্ধ করো' : 'মিউজিক চালু করো'}
               aria-label={audioActive ? 'মিউজিক বন্ধ করো' : 'মিউজিক চালু করো'}
-              className="inline-flex items-center justify-center p-1.5 sm:p-2 text-xs font-semibold rounded-lg border border-[#3B121B] bg-[#14060A] text-slate-200 hover:border-red-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+              className={`inline-flex items-center justify-center gap-1 rounded-lg border transition-colors shrink-0 cursor-pointer ${
+                autoplayBlocked && !audioActive
+                  ? 'px-2 py-1.5 text-[10px] sm:text-[11px] font-semibold border-red-400/80 bg-red-600/25 text-red-100 animate-pulse hover:bg-red-600/40'
+                  : 'p-1.5 sm:p-2 text-xs font-semibold border-[#3B121B] bg-[#14060A] text-slate-200 hover:border-red-400 hover:text-white'
+              }`}
             >
               {audioActive ? (
                 <Volume2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
               ) : (
-                <VolumeX className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <>
+                  <VolumeX className="w-3.5 h-3.5 text-red-300 shrink-0" />
+                  {autoplayBlocked && <span className="hidden sm:inline">সাউন্ড</span>}
+                </>
               )}
             </button>
           )}

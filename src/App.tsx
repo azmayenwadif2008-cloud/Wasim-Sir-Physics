@@ -134,14 +134,7 @@ function PortalShell() {
       backgroundTune.start();
     }
 
-    const events = [
-      'click',
-      'pointerdown',
-      'touchstart',
-      'touchend',
-      'keydown',
-      'wheel',
-    ] as const;
+    const events = ['click', 'touchend', 'pointerup', 'keydown'] as const;
 
     const detach = () => {
       events.forEach((ev) => document.removeEventListener(ev, unlockOnGesture, true));
@@ -152,10 +145,10 @@ function PortalShell() {
       backgroundTune.initContext();
       backgroundTune.start();
       window.setTimeout(() => {
-        if (backgroundTune.isAudioAudibleNow() && backgroundTune.isContextRunning()) {
+        if (backgroundTune.isAudioAudibleNow()) {
           detach();
         }
-      }, 180);
+      }, 250);
     };
 
     if (!backgroundTune.isAudioAudibleNow() && !backgroundTune.getIsUserMuted()) {
