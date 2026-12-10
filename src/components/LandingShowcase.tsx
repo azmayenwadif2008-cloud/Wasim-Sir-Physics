@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Atom,
@@ -7,6 +7,7 @@ import {
   BookOpen,
   Images,
   PlayCircle,
+  RotateCcw,
   UserCheck,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
@@ -111,17 +112,58 @@ const STAGE_ANCHORS = [
   { id: 'stage-matrix', label: '04' },
 ];
 
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
+
+let hasPlayedEntryTourThisLoad = false;
+
 export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcaseProps) {
   const { isPaidStudent } = usePortal();
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [activeStage, setActiveStage] = useState(0);
+  const [autoTourActive, setAutoTourActive] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    if (window.scrollY > 80) return false;
+    return !hasPlayedEntryTourThisLoad;
+  });
+
   const scrollProgressRef = useRef(0);
+  const autoTourActiveRef = useRef(autoTourActive);
+  const autoTourRafRef = useRef<number>(0);
+
+  useEffect(() => {
+    autoTourActiveRef.current = autoTourActive;
+  }, [autoTourActive]);
+
+  const stopAutoTour = useCallback(() => {
+    if (autoTourRafRef.current) {
+      cancelAnimationFrame(autoTourRafRef.current);
+      autoTourRafRef.current = 0;
+    }
+    hasPlayedEntryTourThisLoad = true;
+    autoTourActiveRef.current = false;
+    setAutoTourActive(false);
+
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    scrollProgressRef.current = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+  }, []);
 
   useEffect(() => {
     const updateScroll = () => {
       const doc = document.documentElement;
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
       const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+
+      if (autoTourActiveRef.current) {
+        if (window.scrollY > 25) {
+          stopAutoTour();
+        }
+        return;
+      }
+
       scrollProgressRef.current = progress;
       const stageIdx = Math.min(4, Math.floor(progress * 4.99));
       setActiveStage((prev) => (prev === stageIdx ? prev : stageIdx));
@@ -134,13 +176,65 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
       window.removeEventListener('scroll', updateScroll);
       window.removeEventListener('resize', updateScroll);
     };
-  }, []);
+  }, [stopAutoTour]);
+
+  // On entering the site: run 3D camera flythrough once in background WITHOUT scrolling the webpage
+  useEffect(() => {
+    if (!autoTourActive) return;
+
+    const startMs = performance.now();
+    const HOLD_START = 750;
+    const FLY_FORWARD = 14000;
+    const RETURN_CORE = 3200;
+    const TOTAL_TOUR = HOLD_START + FLY_FORWARD + RETURN_CORE;
+
+    const stepCameraFly = (now: number) => {
+      const elapsed = now - startMs;
+
+      if (elapsed < HOLD_START) {
+        scrollProgressRef.current = 0;
+      } else if (elapsed < HOLD_START + FLY_FORWARD) {
+        const t = (elapsed - HOLD_START) / FLY_FORWARD;
+        scrollProgressRef.current = easeInOutSine(t);
+      } else if (elapsed < TOTAL_TOUR) {
+        const t = (elapsed - (HOLD_START + FLY_FORWARD)) / RETURN_CORE;
+        scrollProgressRef.current = 1 - easeInOutSine(t);
+      } else {
+        stopAutoTour();
+        return;
+      }
+
+      const tourStage = Math.min(4, Math.floor(scrollProgressRef.current * 4.99));
+      setActiveStage((prev) => (prev === tourStage ? prev : tourStage));
+
+      autoTourRafRef.current = requestAnimationFrame(stepCameraFly);
+    };
+
+    autoTourRafRef.current = requestAnimationFrame(stepCameraFly);
+
+    return () => {
+      cancelAnimationFrame(autoTourRafRef.current);
+    };
+  }, [autoTourActive, stopAutoTour]);
+
+  useEffect(() => {
+    if (tutorialOpen && autoTourActiveRef.current) {
+      stopAutoTour();
+    }
+  }, [tutorialOpen, stopAutoTour]);
 
   const scrollToStage = (id: string) => {
+    if (autoTourActiveRef.current) stopAutoTour();
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const replayAutoTour = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    autoTourActiveRef.current = true;
+    setAutoTourActive(true);
   };
 
   return (
@@ -164,43 +258,55 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
               className={`font-mono text-[11px] font-bold px-2 py-1 rounded border transition-colors cursor-pointer tabular-nums ${
                 active
                   ? 'bg-red-600 text-white border-red-400'
-                  : 'bg-[#0C0305]/85 text-slate-400 border-white/15 hover:text-white hover:border-red-500/60'
+                  : 'bg-black/60 text-slate-300 border-white/20 hover:text-white hover:border-red-400'
               }`}
             >
               {item.label}
             </button>
           );
         })}
+
+        {!autoTourActive && (
+          <button
+            type="button"
+            onClick={replayAutoTour}
+            title="৩ডি ট্যুর আবার দেখো"
+            aria-label="৩ডি ট্যুর আবার দেখো"
+            className="mt-2 p-2 rounded border bg-black/60 text-red-300 border-white/20 hover:text-white hover:border-red-400 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        )}
       </nav>
 
-      {/* STAGE 00: HERO — Center Fiery Particle Core & Giant Display Headline */}
+      {/* STAGE 00: HERO — Center Fiery Particle Core Unobstructed + Borderless Headline */}
       <section
         id="stage-core"
-        className="relative z-10 min-h-[calc(100svh-96px)] flex flex-col justify-end pb-10 sm:pb-14 pt-20"
+        className="relative z-10 min-h-[calc(100svh-100px)] flex flex-col justify-end pb-16 sm:pb-12 pt-20"
       >
-        <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8">
-          <div className="mt-40 sm:mt-52 text-center">
-            <p className="text-xs font-mono tracking-widest text-red-400 mb-2">
+        <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 drop-shadow-[0_3px_18px_rgba(0,0,0,0.98)]">
+          <div className="mt-56 sm:mt-64 text-center">
+            <p className="text-xs font-mono tracking-widest text-red-300 mb-1.5">
               WASIM SIR PHYSICS · CHATTOGRAM
             </p>
-            <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white leading-[1.06] text-balance">
+            <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white leading-[1.05] text-balance">
               WASIM SIR PHYSICS
             </h1>
-            <p className="mt-2 font-display text-lg sm:text-2xl font-bold text-red-300">
+            <p className="mt-2 font-display text-lg sm:text-2xl font-bold text-red-200">
               যুক্তির আলোয় জয় করো পদার্থবিজ্ঞান · HSC ’২৮
             </p>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-red-500/25 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-            <div className="md:col-span-5 text-xs sm:text-sm text-slate-300 leading-relaxed bg-[#090204]/80 border border-red-500/20 rounded-xl p-4">
-              চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্ম। অধ্যায়ভিত্তিক ৪কে স্মার্টবোর্ড রেকর্ডেড ক্লাস, হ্যান্ড-রিটেন বোর্ড নোট এবং লাইভ ফিজিক্স ল্যাব।
-            </div>
+          <div className="mt-7 pt-5 border-t border-white/15 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <p className="md:col-span-5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+              চট্টগ্রামের পদার্থবিজ্ঞানের বৃহত্তম কম্পিটিটিভ প্ল্যাটফর্ম — অধ্যায়ভিত্তিক ৪কে স্মার্টবোর্ড ক্লাস, হ্যান্ড-রিটেন বোর্ড নোট এবং লাইভ ফিজিক্স ল্যাব।
+            </p>
 
             <div className="md:col-span-7 flex flex-wrap items-center md:justify-end gap-3">
               <button
                 type="button"
                 onClick={() => onOpenPortal(undefined, 'student')}
-                className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-lg"
               >
                 <span>
                   {isPaidStudent ? 'ক্লাসরুমে প্রবেশ করো' : 'স্টুডেন্ট রেজিস্ট্রেশন / লগইন'}
@@ -211,7 +317,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
               <button
                 type="button"
                 onClick={() => setTutorialOpen(true)}
-                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-3 text-sm font-semibold text-slate-100 bg-[#120407]/90 border border-red-500/40 hover:border-red-400 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-3 text-sm font-semibold text-white bg-black/55 border border-red-400/50 hover:border-red-300 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 <PlayCircle className="w-4 h-4 text-red-400 shrink-0" />
                 <span>বাংলা টিউটোরিয়াল ভিডিও</span>
@@ -221,7 +327,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
         </div>
       </section>
 
-      {/* STAGE 01: 01 / 03 — Banking Past Glowing Crimson Monoliths */}
+      {/* STAGE 01: 01 / 03 — Borderless Right Typography Over Open 3D Monolith Flight */}
       <section
         id="stage-portal"
         className="relative z-10 min-h-[100svh] flex items-center py-16"
@@ -229,43 +335,44 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
         <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="hidden lg:block lg:col-span-6" aria-hidden="true" />
 
-          <div className="lg:col-span-6 bg-[#0A0204]/90 border border-red-500/35 rounded-2xl p-6 sm:p-9 space-y-5">
-            <div className="flex items-center justify-between border-b border-red-500/20 pb-3">
-              <span className="font-mono text-xs text-red-400">
+          <div className="lg:col-span-6 space-y-5 drop-shadow-[0_3px_20px_rgba(0,0,0,0.98)]">
+            <div className="flex items-center justify-between border-b border-red-400/35 pb-3">
+              <span className="font-mono text-xs text-red-300 font-semibold">
                 ডিজিটাল ক্লাসরুম ও বোর্ড PDF
               </span>
-              <span className="font-mono text-2xl sm:text-3xl font-black text-white tabular-nums">
+              <span className="font-mono text-3xl sm:text-4xl font-black text-white tabular-nums">
                 01 <span className="text-red-500">/ 03</span>
               </span>
             </div>
 
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-[1.14] text-balance">
-              একটি আধুনিক ফিজিক্স পোর্টাল—মুখস্থ নয়, মূল তত্ত্ব থেকে শেখা।
+            <h2 className="font-display text-3xl sm:text-5xl font-black text-white leading-[1.12] text-balance">
+              একটি আধুনিক ফিজিক্স পোর্টাল।
             </h2>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              এইচএসসি পদার্থবিজ্ঞান ১ম পত্রের ১০টি অধ্যায়ের ১০২+ ৪কে রেকর্ডেড লেকচার ও স্যারের নিজের হ্যান্ড-রিটেন বোর্ড নোট PDF প্রতিটি শিক্ষার্থীর প্রোফাইলে সবসময় সংরক্ষিত থাকে।
+            <p className="text-sm sm:text-base text-slate-100 leading-relaxed max-w-lg">
+              এইচএসসি পদার্থবিজ্ঞান ১ম পত্রের ১০টি অধ্যায়ের ১০২+ ৪কে রেকর্ডেড লেকচার ও স্যারের হ্যান্ড-রিটেন বোর্ড নোট PDF প্রতিটি শিক্ষার্থীর প্রোফাইলে সংরক্ষিত থাকে।
             </p>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="rounded-xl bg-[#140508] border border-red-500/25 p-3.5">
-                <div className="font-display text-2xl font-bold text-white tabular-nums">
+            <div className="flex flex-wrap items-center gap-6 pt-1 text-sm">
+              <div>
+                <div className="font-display text-2xl sm:text-3xl font-bold text-white tabular-nums">
                   ১০টি অধ্যায়
                 </div>
-                <div className="text-xs text-slate-400 mt-0.5">পূর্ণ ১ম পত্র সিলেবাস</div>
+                <div className="text-xs text-slate-300">পূর্ণ ১ম পত্র সিলেবাস</div>
               </div>
-              <div className="rounded-xl bg-[#140508] border border-red-500/25 p-3.5">
-                <div className="font-display text-2xl font-bold text-red-400 tabular-nums">
+              <div className="h-8 w-[1px] bg-white/25" aria-hidden="true" />
+              <div>
+                <div className="font-display text-2xl sm:text-3xl font-bold text-red-300 tabular-nums">
                   ১০২+ ক্লাস
                 </div>
-                <div className="text-xs text-slate-400 mt-0.5">সিকিউ ও অ্যাডমিশন</div>
+                <div className="text-xs text-slate-300">সিকিউ ও অ্যাডমিশন</div>
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => onOpenPage('curriculum')}
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-lg"
             >
               <span>পাঠ্যক্রম ও অধ্যায় দেখো</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
@@ -274,35 +381,35 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
         </div>
       </section>
 
-      {/* STAGE 02: 02 / 03 — Dual 3D Spheres + Board Toppers & Physics Lab */}
+      {/* STAGE 02: 02 / 03 — Twin 3D Spheres Framed in Center + Floating Top/Bottom HUD */}
       <section
         id="stage-dual"
-        className="relative z-10 min-h-[100svh] flex flex-col justify-between py-16"
+        className="relative z-10 min-h-[100svh] flex flex-col justify-between py-14 sm:py-16"
       >
-        <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 flex flex-col justify-between gap-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="bg-[#0A0204]/90 border border-red-500/35 rounded-xl px-5 py-4 max-w-xl">
-              <p className="font-mono text-xs text-red-400 mb-1">
+        <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 flex flex-col justify-between flex-1">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 drop-shadow-[0_3px_20px_rgba(0,0,0,0.98)]">
+            <div className="max-w-xl">
+              <p className="font-mono text-xs text-red-300 font-semibold mb-1">
                 সিমুলেশন ল্যাব ও মেধাবী সংবর্ধনা
               </p>
-              <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-white text-balance">
-                তত্ত্বের সাথে লাইভ ফিজিক্স ল্যাব ও চট্টগ্রাম বোর্ড সেরা ফলাফল।
+              <h2 className="font-display text-2xl sm:text-4xl font-black text-white text-balance">
+                তত্ত্বের সাথে লাইভ ফিজিক্স ল্যাব ও বোর্ড সেরা ফলাফল।
               </h2>
             </div>
 
-            <div className="self-start sm:self-auto bg-[#0A0204]/90 border border-red-500/35 rounded-xl px-4 py-2.5 font-mono text-2xl sm:text-3xl font-black text-white tabular-nums">
+            <div className="font-mono text-3xl sm:text-4xl font-black text-white tabular-nums shrink-0">
               02 <span className="text-red-500">/ 03</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end mt-20 sm:mt-32">
-            {/* Left Dual-Sphere Highlight Card */}
-            <div className="lg:col-span-5 bg-[#0A0204]/92 border border-red-500/35 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono text-red-300">
-                <span>INTERACTIVE PHYSICS LAB</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mt-32 sm:mt-44 drop-shadow-[0_3px_18px_rgba(0,0,0,0.98)]">
+            {/* Left Floating Lab Summary */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-mono text-red-300 font-semibold">
                 <Atom className="w-4 h-4 text-red-400" />
+                <span>INTERACTIVE PHYSICS LAB</span>
               </div>
-              <p className="text-sm text-slate-200 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
                 ভার্নিয়ার স্কেল, ভেক্টর লব্ধি, প্রক্ষেপকের গতি, সরল দোলক এবং আদর্শ গ্যাস—১০টি অধ্যায়ের ইন্টারঅ্যাক্টিভ ল্যাব সরাসরি ব্রাউজারে।
               </p>
               <button
@@ -316,8 +423,8 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
             </div>
 
             {/* Right Real Board Achievers Strip */}
-            <div className="lg:col-span-7 bg-[#0A0204]/92 border border-red-500/35 rounded-2xl p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-3">
+            <div className="lg:col-span-7">
+              <div className="flex items-center justify-between mb-2.5">
                 <span className="font-display text-sm sm:text-base font-bold text-white">
                   চট্টগ্রাম বোর্ড সেরা মেধাবীদের আস্থা (HSC ’২৮)
                 </span>
@@ -337,7 +444,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                     onClick={() =>
                       onOpenPage('campus-gallery', { galleryItemId: item.id })
                     }
-                    className="group relative text-left h-[120px] sm:h-[150px] rounded-xl overflow-hidden border border-red-500/30 bg-[#140508] hover:border-red-400 transition-colors cursor-pointer"
+                    className="group relative text-left h-[115px] sm:h-[145px] rounded-xl overflow-hidden border border-white/25 hover:border-red-400 transition-colors cursor-pointer"
                   >
                     <ResilientImage
                       src={item.src}
@@ -345,11 +452,11 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                       className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
                       fallbackLabel={item.sub}
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent p-2">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent p-2">
                       <p className="text-[10px] sm:text-xs font-bold text-red-300 tabular-nums truncate">
                         {item.label}
                       </p>
-                      <p className="text-[10px] text-slate-200 truncate">{item.sub}</p>
+                      <p className="text-[10px] text-slate-100 truncate">{item.sub}</p>
                     </div>
                   </button>
                 ))}
@@ -367,17 +474,17 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
         <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="hidden lg:block lg:col-span-5" aria-hidden="true" />
 
-          <div className="lg:col-span-7 bg-[#0A0204]/92 border border-red-500/35 rounded-2xl p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between border-b border-red-500/20 pb-3">
-              <span className="font-mono text-xs text-red-400">
+          <div className="lg:col-span-7 space-y-5 drop-shadow-[0_3px_20px_rgba(0,0,0,0.98)]">
+            <div className="flex items-center justify-between border-b border-red-400/35 pb-3">
+              <span className="font-mono text-xs text-red-300 font-semibold">
                 চকবাজার ক্লাসরুম · ওয়াসিম সারফারাজ
               </span>
-              <span className="font-mono text-2xl sm:text-3xl font-black text-white tabular-nums">
+              <span className="font-mono text-3xl sm:text-4xl font-black text-white tabular-nums">
                 03 <span className="text-red-500">/ 03</span>
               </span>
             </div>
 
-            <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-white leading-[1.15] text-balance">
+            <h2 className="font-display text-2xl sm:text-4xl font-black text-white leading-[1.14] text-balance">
               ক্লাসরুম, ব্যাচ নোটিশ ও পরীক্ষার রেজাল্ট—সম্পূর্ণ সুশৃঙ্খল।
             </h2>
 
@@ -391,7 +498,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
               <button
                 type="button"
                 onClick={() => onOpenPage('instructor')}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#170609] border border-red-500/40 hover:border-red-400 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-black/55 border border-red-400/50 hover:border-red-300 rounded-lg transition-colors cursor-pointer"
               >
                 <span>ইন্সট্রাক্টর ও সরাসরি যোগাযোগ</span>
                 <ArrowRight className="w-4 h-4" />
@@ -399,7 +506,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
               <button
                 type="button"
                 onClick={() => onOpenPage('notices')}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-red-300 hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-semibold text-red-200 hover:text-white transition-colors cursor-pointer"
               >
                 <span>সকল ব্যাচের নোটিশ দেখো →</span>
               </button>
@@ -408,16 +515,16 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
         </div>
       </section>
 
-      {/* STAGE 04: Structured Dark Matrix Finale (Pages + 10 Chapters) */}
+      {/* STAGE 04: Structured Dark Matrix Finale Transparent Over Zone 4 Observatory Nexus */}
       <section
         id="stage-matrix"
-        className="relative z-10 min-h-[100svh] flex items-center py-16 sm:py-20 bg-[#060103]/85 border-t border-red-500/25"
+        className="relative z-10 min-h-[100svh] flex items-center py-16 sm:py-20 bg-gradient-to-b from-transparent via-transparent to-[#050102]/45 border-t border-red-500/15"
       >
-        <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 space-y-10">
+        <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 space-y-10 drop-shadow-[0_3px_18px_rgba(0,0,0,0.98)]">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-xs text-red-400 mb-1.5">
-                WASIM SIR PHYSICS · PORTAL MATRIX
+              <p className="font-mono text-xs text-red-300 mb-1.5 font-semibold">
+                WASIM SIR PHYSICS · PORTAL MATRIX · 04
               </p>
               <h2 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-white text-balance">
                 হাতের মুঠোয় সম্পূর্ণ ফিজিক্স প্ল্যাটফর্ম।
@@ -427,7 +534,7 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
             <button
               type="button"
               onClick={() => onOpenPortal(undefined, 'student')}
-              className="inline-flex items-center gap-2 min-h-[46px] px-6 py-3 text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors cursor-pointer self-start md:self-auto whitespace-nowrap"
+              className="inline-flex items-center gap-2 min-h-[46px] px-6 py-3 text-sm font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors cursor-pointer self-start md:self-auto whitespace-nowrap shadow-lg"
             >
               <UserCheck className="w-4 h-4 shrink-0" />
               <span>
@@ -445,13 +552,13 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                   key={card.id}
                   type="button"
                   onClick={() => onOpenPage(card.id)}
-                  className="group text-left p-5 rounded-xl bg-[#0D0406] border border-red-500/25 hover:border-red-400 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                  className="group text-left p-5 rounded-xl bg-black/35 border border-red-500/35 hover:border-red-400 hover:bg-red-950/45 transition-colors flex items-center justify-between gap-4 cursor-pointer"
                 >
                   <div className="min-w-0">
                     <h3 className="font-display text-base sm:text-lg font-bold text-white truncate">
                       {card.title}
                     </h3>
-                    <p className="text-xs text-slate-400 truncate mt-1">
+                    <p className="text-xs text-slate-300 truncate mt-1">
                       {card.sub}
                     </p>
                   </div>
@@ -466,13 +573,13 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
             <button
               type="button"
               onClick={() => onOpenPortal(undefined, 'student')}
-              className="group text-left p-5 rounded-xl bg-red-950/50 border border-red-500/60 hover:bg-red-900/50 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+              className="group text-left p-5 rounded-xl bg-red-900/40 border border-red-500/60 hover:bg-red-800/55 transition-colors flex items-center justify-between gap-4 cursor-pointer"
             >
               <div className="min-w-0">
                 <h3 className="font-display text-base sm:text-lg font-bold text-white truncate">
                   স্টুডেন্ট ক্লাসরুম প্যানেল
                 </h3>
-                <p className="text-xs text-red-200 truncate mt-1">
+                <p className="text-xs text-red-100 truncate mt-1">
                   নিবন্ধিত শিক্ষার্থীর লগইন ও ক্লাস
                 </p>
               </div>
@@ -481,12 +588,12 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
           </div>
 
           {/* Structured 10 Chapters Grid */}
-          <div className="pt-4 border-t border-red-500/20">
+          <div className="pt-4 border-t border-white/15">
             <div className="flex items-center justify-between mb-3">
-              <span className="font-mono text-xs text-red-300">
+              <span className="font-mono text-xs text-red-300 font-semibold">
                 HSC PHYSICS 1ST PAPER · ১০টি অধ্যায়
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-300">
                 অধ্যায়ে ক্লিক করলে পাঠ্যক্রম খুলবে
               </span>
             </div>
@@ -496,9 +603,9 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
                   key={ch.num}
                   type="button"
                   onClick={() => onOpenPage('curriculum')}
-                  className="text-left p-3 rounded-lg bg-[#0D0406] border border-red-500/20 hover:border-red-400 transition-colors cursor-pointer"
+                  className="text-left p-3 rounded-lg bg-black/35 border border-red-500/30 hover:border-red-400 hover:bg-red-950/45 transition-colors cursor-pointer"
                 >
-                  <span className="font-mono text-[11px] font-bold text-red-400 block tabular-nums">
+                  <span className="font-mono text-[11px] font-bold text-red-300 block tabular-nums">
                     অধ্যায় {ch.num}
                   </span>
                   <span className="font-display text-xs sm:text-sm font-semibold text-white truncate block mt-0.5">

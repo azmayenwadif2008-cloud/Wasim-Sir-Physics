@@ -1,12 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CampusGallery } from './components/CampusGallery';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingShowcase, type ShowcasePageId } from './components/LandingShowcase';
 import { Navbar, type AppPageId } from './components/Navbar';
-import { ProjectileLab } from './components/ProjectileLab';
-import { CurriculumPage, InstructorPage, NoticesPage } from './components/ShowcasePages';
-import { StudentPortal } from './components/StudentPortal';
 import { PortalProvider } from './context/PortalContext';
+
+const CampusGallery = lazy(() =>
+  import('./components/CampusGallery').then((m) => ({ default: m.CampusGallery })),
+);
+const ProjectileLab = lazy(() =>
+  import('./components/ProjectileLab').then((m) => ({ default: m.ProjectileLab })),
+);
+const CurriculumPage = lazy(() =>
+  import('./components/ShowcasePages').then((m) => ({ default: m.CurriculumPage })),
+);
+const InstructorPage = lazy(() =>
+  import('./components/ShowcasePages').then((m) => ({ default: m.InstructorPage })),
+);
+const NoticesPage = lazy(() =>
+  import('./components/ShowcasePages').then((m) => ({ default: m.NoticesPage })),
+);
+const StudentPortal = lazy(() =>
+  import('./components/StudentPortal').then((m) => ({ default: m.StudentPortal })),
+);
 
 const VALID_PAGES = new Set<AppPageId>([
   'home',
@@ -190,45 +205,47 @@ function PortalShell() {
         {activePage === 'home' && (
           <LandingShowcase onOpenPortal={handleOpenPortal} onOpenPage={handleOpenShowcasePage} />
         )}
-        {activePage === 'instructor' && (
-          <InstructorPage
-            onBackHome={() => handleNavigatePage('home')}
-            onOpenPortal={handleOpenPortal}
-          />
-        )}
-        {activePage === 'campus-gallery' && (
-          <CampusGallery
-            initialItemId={galleryItemId}
-            onBackHome={() => handleNavigatePage('home')}
-            onOpenLab={handleOpenLab}
-          />
-        )}
-        {activePage === 'notices' && (
-          <NoticesPage
-            onBackHome={() => handleNavigatePage('home')}
-            onOpenPortal={handleOpenPortal}
-          />
-        )}
-        {activePage === 'curriculum' && (
-          <CurriculumPage
-            onBackHome={() => handleNavigatePage('home')}
-            onOpenPortal={handleOpenPortal}
-            onOpenLab={handleOpenLab}
-          />
-        )}
-        {activePage === 'physics-lab' && (
-          <ProjectileLab
-            initialTarget={labTarget}
-            onBackHome={() => handleNavigatePage('home')}
-          />
-        )}
-        {activePage === 'portal' && (
-          <StudentPortal
-            preselectedClassId={preselectedClassId}
-            authRoleRequest={authRoleRequest}
-            onPanelModeChange={handlePortalModeSync}
-          />
-        )}
+        <Suspense fallback={<div className="min-h-[65vh] bg-[#060103]" aria-busy="true" />}>
+          {activePage === 'instructor' && (
+            <InstructorPage
+              onBackHome={() => handleNavigatePage('home')}
+              onOpenPortal={handleOpenPortal}
+            />
+          )}
+          {activePage === 'campus-gallery' && (
+            <CampusGallery
+              initialItemId={galleryItemId}
+              onBackHome={() => handleNavigatePage('home')}
+              onOpenLab={handleOpenLab}
+            />
+          )}
+          {activePage === 'notices' && (
+            <NoticesPage
+              onBackHome={() => handleNavigatePage('home')}
+              onOpenPortal={handleOpenPortal}
+            />
+          )}
+          {activePage === 'curriculum' && (
+            <CurriculumPage
+              onBackHome={() => handleNavigatePage('home')}
+              onOpenPortal={handleOpenPortal}
+              onOpenLab={handleOpenLab}
+            />
+          )}
+          {activePage === 'physics-lab' && (
+            <ProjectileLab
+              initialTarget={labTarget}
+              onBackHome={() => handleNavigatePage('home')}
+            />
+          )}
+          {activePage === 'portal' && (
+            <StudentPortal
+              preselectedClassId={preselectedClassId}
+              authRoleRequest={authRoleRequest}
+              onPanelModeChange={handlePortalModeSync}
+            />
+          )}
+        </Suspense>
       </div>
 
       <footer className="relative z-10 border-t border-[#2C0B12] bg-[#070204]">
