@@ -89,13 +89,13 @@ export function Navbar({
   onNavigatePage,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-40 bg-[#111318]/95 backdrop-blur-md border-b border-[#262B36]">
+    <header className="sticky top-0 z-40 bg-[#080204]/95 border-b border-[#2C0B12]">
       <div className="max-w-[1200px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
           onClick={() => onNavigatePage('home')}
-          className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 cursor-pointer hover:text-pink-400 transition-colors"
+          className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 cursor-pointer hover:text-red-400 transition-colors"
         >
           ওয়াসিম স্যার ফিজিক্স
         </button>
@@ -106,7 +106,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onNavigatePage('home')}
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-slate-100 bg-[#181C24] border border-[#2E3442] rounded-lg hover:border-white/60 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-slate-100 bg-[#14060A] border border-[#3B121B] rounded-lg hover:border-white/60 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">হোম</span>
@@ -146,7 +146,7 @@ export function Navbar({
       {activePage !== 'portal' && (
         <nav
           aria-label="পেজ নেভিগেশন ট্যাব"
-          className="border-t border-[#262B36] bg-[#14171D]/95"
+          className="border-t border-[#2C0B12] bg-[#0B0305]"
         >
           <div className="max-w-[1200px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center sm:justify-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar">
             {SECTION_TABS.map((tab) => {

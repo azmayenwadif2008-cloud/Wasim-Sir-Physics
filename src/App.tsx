@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CampusGallery } from './components/CampusGallery';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { GameSplashIntro } from './components/GameSplashIntro';
 import { LandingShowcase, type ShowcasePageId } from './components/LandingShowcase';
 import { Navbar, type AppPageId } from './components/Navbar';
 import { ProjectileLab } from './components/ProjectileLab';
@@ -71,11 +70,6 @@ function PortalShell() {
     preset?: 'default' | 'neymar';
     seq: number;
   } | null>(null);
-  const [showSplashIntro, setShowSplashIntro] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const params = new URLSearchParams(window.location.search);
-    return !(params.get('mode') === 'resetPassword' && Boolean(params.get('oobCode')));
-  });
 
   const [authRoleRequest, setAuthRoleRequest] = useState<{
     role: 'student' | 'admin';
@@ -185,11 +179,7 @@ function PortalShell() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#111318] text-[#F3F4F6]">
-      {showSplashIntro && (
-        <GameSplashIntro onFinish={() => setShowSplashIntro(false)} />
-      )}
-
+    <div className="min-h-screen flex flex-col bg-[#060103] text-[#F3F4F6]">
       <Navbar
         activePage={activePage}
         activePanelRole={authRoleRequest.role}
@@ -241,7 +231,7 @@ function PortalShell() {
         )}
       </div>
 
-      <footer className="border-t border-[#262B36] bg-[#0C0E13]">
+      <footer className="relative z-10 border-t border-[#2C0B12] bg-[#070204]">
         <div className="max-w-[1200px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
           <div className="space-y-1">
             <div>
