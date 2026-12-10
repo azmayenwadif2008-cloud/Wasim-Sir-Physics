@@ -12,11 +12,12 @@ class BackgroundTuneEngine {
   private isPlaying = false;
   private isActuallyPlayingAudio = false;
   private autoplayBlocked = false;
+  private userMuted = false;
   private listeners: Set<TuneListener> = new Set();
   private blockListeners: Set<BlockListener> = new Set();
 
-  private normalVolume = 0.9;
-  private duckedVolume = 0.9;
+  private normalVolume = 0.85;
+  private duckedVolume = 0.85;
   private isDucked = false;
 
   private fallbackMasterGain: GainNode | null = null;
@@ -24,6 +25,7 @@ class BackgroundTuneEngine {
 
   constructor() {
     if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+      this.ensureAudioElement();
       const stopIfHidden = () => {
         if (document.hidden) {
           this.stop();
@@ -182,7 +184,14 @@ class BackgroundTuneEngine {
     });
   }
 
-  public start(): boolean {
+  public start(forceUnmute = false): boolean {
+    if (forceUnmute) {
+      this.userMuted = false;
+    }
+    if (this.userMuted) {
+      return false;
+    }
+
     this.isPlaying = true;
     this.notify();
 
@@ -275,10 +284,15 @@ class BackgroundTuneEngine {
 
   public toggle(): boolean {
     if (this.isPlaying) {
+      this.userMuted = true;
       this.stop();
       return false;
     }
-    return this.start();
+    return this.start(true);
+  }
+
+  public getIsUserMuted(): boolean {
+    return this.userMuted;
   }
 
   public setDucked(ducked: boolean) {

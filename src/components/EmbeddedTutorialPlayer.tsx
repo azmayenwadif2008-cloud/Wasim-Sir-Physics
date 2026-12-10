@@ -76,83 +76,13 @@ export function EmbeddedTutorialPlayer({
     backgroundTune.playSlideChime();
   }, []);
 
-  const unlockAudio = useCallback(() => {
-    backgroundTune.initContext();
-    if (effectivePlaying) {
-      backgroundTune.start();
-      backgroundTune.playSlideChime();
-    }
-  }, [effectivePlaying]);
-
-  // Keep sound ON by default: start immediately on open and auto-resume silently on user gesture while active
-  useEffect(() => {
-    if (!effectivePlaying) return;
-
-    if (!document.hidden) {
-      backgroundTune.start();
-    }
-
-    const tryResumeAudio = () => {
-      if (document.hidden) return;
-      unlockAudio();
-      window.setTimeout(() => {
-        if (backgroundTune.isAudioAudibleNow() && backgroundTune.isContextRunning()) {
-          detachGestures();
-        }
-      }, 180);
-    };
-
-    const events = ['click', 'touchend', 'pointerup', 'mouseup', 'keydown', 'pointerdown', 'touchstart'] as const;
-
-    const detachGestures = () => {
-      events.forEach((ev) => {
-        document.removeEventListener(ev, tryResumeAudio, true);
-      });
-    };
-
-    if (!backgroundTune.isAudioAudibleNow() || !backgroundTune.isContextRunning()) {
-      events.forEach((ev) => {
-        document.addEventListener(ev, tryResumeAudio, { capture: true, passive: true });
-      });
-    }
-
-    return detachGestures;
-  }, [effectivePlaying, unlockAudio]);
-
-  // Immediately stop tune and video if user exits via Home button, switches app/tab, or backgrounds page
-  useEffect(() => {
-    const stopAllOnLeave = () => {
-      backgroundTune.stop();
-      setIsPlaying(false);
-    };
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        stopAllOnLeave();
-      }
-    };
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('pagehide', stopAllOnLeave);
-    window.addEventListener('beforeunload', stopAllOnLeave);
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('pagehide', stopAllOnLeave);
-      window.removeEventListener('beforeunload', stopAllOnLeave);
-      backgroundTune.stop();
-    };
-  }, []);
-
-  // Main playback loop (runs continuously)
+  // Main playback loop (runs continuously without overriding global website background audio)
   useEffect(() => {
     if (!effectivePlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
-      backgroundTune.stop();
       return;
     }
-
-    backgroundTune.start();
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -193,11 +123,7 @@ export function EmbeddedTutorialPlayer({
   const handleTogglePlay = () => {
     const next = !isPlaying;
     setIsPlaying(next);
-    if (!next) {
-      backgroundTune.stop();
-    } else {
-      backgroundTune.initContext();
-      backgroundTune.start();
+    if (next) {
       lastSpokenStepRef.current = -1;
     }
   };
@@ -209,16 +135,11 @@ export function EmbeddedTutorialPlayer({
     if (!isPlaying) {
       setIsPlaying(true);
     }
-    unlockAudio();
+    backgroundTune.playSlideChime();
   };
 
   return (
     <div
-      onClick={() => {
-        if (effectivePlaying && !backgroundTune.isAudioAudibleNow()) {
-          unlockAudio();
-        }
-      }}
       className="relative rounded-2xl p-2.5 sm:p-4 bg-gradient-to-b from-[#16192E] via-[#0E1220] to-[#080B14] border-2 border-indigo-500/60 shadow-[0_16px_50px_rgba(99,102,241,0.22)] ring-1 ring-white/10 flex flex-col justify-between overflow-hidden"
     >
       {/* Top Video Chassis Bar */}

@@ -3,6 +3,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingShowcase, type ShowcasePageId } from './components/LandingShowcase';
 import { Navbar, type AppPageId } from './components/Navbar';
 import { PortalProvider } from './context/PortalContext';
+import { backgroundTune } from './lib/backgroundTune';
 
 const CampusGallery = lazy(() =>
   import('./components/CampusGallery').then((m) => ({ default: m.CampusGallery })),
@@ -120,6 +121,61 @@ function PortalShell() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Global background music starts immediately on site/animation open (pauses inside lecture portal)
+  useEffect(() => {
+    if (activePage === 'portal') {
+      backgroundTune.stop();
+      return;
+    }
+
+    if (!document.hidden && !backgroundTune.getIsUserMuted()) {
+      backgroundTune.initContext();
+      backgroundTune.start();
+    }
+
+    const events = [
+      'click',
+      'pointerdown',
+      'touchstart',
+      'touchend',
+      'keydown',
+      'wheel',
+    ] as const;
+
+    const detach = () => {
+      events.forEach((ev) => document.removeEventListener(ev, unlockOnGesture, true));
+    };
+
+    const unlockOnGesture = () => {
+      if (document.hidden || backgroundTune.getIsUserMuted()) return;
+      backgroundTune.initContext();
+      backgroundTune.start();
+      window.setTimeout(() => {
+        if (backgroundTune.isAudioAudibleNow() && backgroundTune.isContextRunning()) {
+          detach();
+        }
+      }, 180);
+    };
+
+    if (!backgroundTune.isAudioAudibleNow() && !backgroundTune.getIsUserMuted()) {
+      events.forEach((ev) =>
+        document.addEventListener(ev, unlockOnGesture, { capture: true, passive: true }),
+      );
+    }
+
+    const onVisible = () => {
+      if (!document.hidden && !backgroundTune.getIsUserMuted()) {
+        backgroundTune.start();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      detach();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [activePage]);
 
   const syncUrlHash = useCallback((page: AppPageId, roleOverride?: 'student' | 'admin') => {
     if (typeof window === 'undefined') return;

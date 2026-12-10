@@ -1039,7 +1039,6 @@ export function StudentTutorialModal({
     wasOpenRef.current = true;
     setElapsedSec(0);
     setIsPlaying(true);
-    backgroundTune.start();
   }, [open]);
 
   useEffect(() => {
@@ -1047,11 +1046,8 @@ export function StudentTutorialModal({
     if (!isPlaying) {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       lastFrameTimeRef.current = null;
-      backgroundTune.stop();
       return;
     }
-
-    backgroundTune.start();
 
     const tick = (now: number) => {
       if (lastFrameTimeRef.current === null) {
@@ -1095,24 +1091,16 @@ export function StudentTutorialModal({
         onClose();
       }
     };
-    const stopAllOnBackground = () => {
-      backgroundTune.stop();
-      setIsPlaying(false);
-    };
     const onVisibilityChange = () => {
       if (document.hidden) {
-        stopAllOnBackground();
+        setIsPlaying(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('pagehide', stopAllOnBackground);
-    window.addEventListener('beforeunload', stopAllOnBackground);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('pagehide', stopAllOnBackground);
-      window.removeEventListener('beforeunload', stopAllOnBackground);
     };
   }, [open, onClose]);
 

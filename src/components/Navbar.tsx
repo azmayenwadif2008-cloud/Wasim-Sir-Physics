@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Atom,
@@ -8,7 +9,10 @@ import {
   Images,
   ShieldCheck,
   UserCheck,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { backgroundTune } from '../lib/backgroundTune';
 import type { ShowcasePageId } from './LandingShowcase';
 
 export type AppPageId = ShowcasePageId | 'portal';
@@ -88,6 +92,12 @@ export function Navbar({
   activePanelRole = 'student',
   onNavigatePage,
 }: NavbarProps) {
+  const [audioActive, setAudioActive] = useState(() => backgroundTune.getIsPlaying());
+
+  useEffect(() => {
+    return backgroundTune.subscribe(setAudioActive);
+  }, []);
+
   return (
     <header className="sticky top-0 z-40 bg-[#080204]/95 border-b border-[#2C0B12]">
       <div className="max-w-[1200px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
@@ -95,13 +105,28 @@ export function Navbar({
         <button
           type="button"
           onClick={() => onNavigatePage('home')}
-          className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 cursor-pointer hover:text-red-400 transition-colors"
+          className="font-display text-[13px] sm:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 cursor-pointer hover:text-red-400 transition-colors"
         >
           ওয়াসিম স্যার ফিজিক্স
         </button>
 
-        {/* Zone 3: Homepage & Separate Student Panel / Admin Panel corner buttons */}
+        {/* Zone 3: Sound toggle + Homepage & Separate Student Panel / Admin Panel corner buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {activePage !== 'portal' && (
+            <button
+              type="button"
+              onClick={() => backgroundTune.toggle()}
+              title={audioActive ? 'মিউজিক বন্ধ করো' : 'মিউজিক চালু করো'}
+              aria-label={audioActive ? 'মিউজিক বন্ধ করো' : 'মিউজিক চালু করো'}
+              className="inline-flex items-center justify-center p-1.5 sm:p-2 text-xs font-semibold rounded-lg border border-[#3B121B] bg-[#14060A] text-slate-200 hover:border-red-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+            >
+              {audioActive ? (
+                <Volume2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              )}
+            </button>
+          )}
           {activePage === 'portal' && (
             <button
               type="button"
