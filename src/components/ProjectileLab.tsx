@@ -19,6 +19,18 @@ import {
   VernierCalipersLab,
   WellPumpLab,
 } from './labs/MechanicsLabs';
+import {
+  CollisionLab,
+  DewPointLab,
+  GravityDepthLab,
+  MotionGraphsLab,
+  ShmPhasorLab,
+  SpringMassLab,
+  StandingWaveLab,
+  TorqueBalanceLab,
+  VectorProductLab,
+  ViscosityLab,
+} from './labs/ExtendedHscLabs';
 
 interface LabChapterSpec {
   number: number;
@@ -50,75 +62,100 @@ const LAB_CHAPTERS: LabChapterSpec[] = [
     subLabs: [
       { id: 'river', label: 'নদী-নৌকা পারাপার' },
       { id: 'rain', label: 'বৃষ্টি ও ছাতার কোণ' },
+      { id: 'product', label: 'ডট ও ক্রস গুণন' },
     ],
   },
   {
     number: 3,
     code: '০৩',
     shortLabel: 'গতিবিদ্যা',
-    title: 'প্রাসের গতিপথ ও বৃত্তাকার গতি ল্যাব',
-    subtitle: 'নিক্ষেপণ কোণ, আদিবেগ ও প্রাসের সর্বোচ্চ উচ্চতা এবং সমবৃত্তাকার গতির কেন্দ্রমুখী ত্বরণ ল্যাব।',
+    title: 'প্রাসের গতিপথ, বৃত্তাকার গতি ও লেখচিত্র ল্যাব',
+    subtitle: 'নিক্ষেপণ কোণ, সমবৃত্তাকার গতি এবং s−t ও v−t গতি লেখচিত্র বিশ্লেষণ।',
     subLabs: [
       { id: 'projectile', label: 'প্রাসের গতি (Projectile)' },
       { id: 'circular', label: 'সমবৃত্তাকার গতি' },
+      { id: 'graphs', label: 'গতি লেখচিত্র (s-t, v-t)' },
     ],
   },
   {
     number: 4,
     code: '০৪',
     shortLabel: 'নিউটনীয়ান বলবিদ্যা',
-    title: 'রাস্তার ব্যাংকিং ও গতিশীল বল ল্যাব',
-    subtitle: 'গাড়ির বেগ, বাঁকের ব্যাসার্ধ ও ব্যাংকিং কোণের মাধ্যমে নিরাপদে বাঁক নেওয়ার শর্ত যাচাই।',
+    title: 'রাস্তার ব্যাংকিং, সংঘর্ষ ও টর্ক ল্যাব',
+    subtitle: 'নিরাপদ বাঁক, ভরবেগের সংরক্ষণ (স্থিতিস্থাপক/অস্থিতিস্থাপক সংঘর্ষ) এবং ঘূর্ণন সাম্যাবস্থা।',
+    subLabs: [
+      { id: 'banking', label: 'রাস্তার ব্যাংকিং' },
+      { id: 'collision', label: 'সংঘর্ষ ও ভরবেগ' },
+      { id: 'torque', label: 'টর্ক ও সাম্যাবস্থা' },
+    ],
   },
   {
     number: 5,
     code: '০৫',
     shortLabel: 'কাজ, শক্তি ও ক্ষমতা',
-    title: 'কুয়া খালি করা ও পাম্পের কর্মদক্ষতা ল্যাব',
-    subtitle: 'পানির স্তর, কুয়ার গভীরতা এবং পাম্পের কর্মদক্ষতা হিসাব করার কার্যকরী সিমুলেটর।',
+    title: 'কুয়া পাম্প ও স্প্রিং শক্তি ল্যাব',
+    subtitle: 'পানির স্তর, পাম্পের কর্মদক্ষতা এবং স্প্রিংয়ের হুকের সূত্র ও শক্তি সংরক্ষণ।',
+    subLabs: [
+      { id: 'well', label: 'কুয়া ও পাম্প দক্ষতা' },
+      { id: 'spring', label: 'স্প্রিং ও হুকের সূত্র' },
+    ],
   },
   {
     number: 6,
     code: '০৬',
     shortLabel: 'মহাকর্ষ ও অভিকর্ষ',
-    title: 'উপগ্রহ কক্ষপথ ও মুক্তিবেগ ল্যাব',
-    subtitle: 'ভূপৃষ্ঠ থেকে উচ্চতা পরিবর্তন করে কক্ষীয় বেগ, ভূ-স্থির উপগ্রহ এবং মুক্তিবেগ নির্ণয়।',
+    title: 'উপগ্রহ কক্ষপথ ও অভিকর্ষ প্রোফাইল ল্যাব',
+    subtitle: 'কক্ষীয় বেগ, মুক্তিবেগ এবং ভূপৃষ্ঠের ভেতরে-বাইরে g এর পরিবর্তন লেখচিত্র।',
+    subLabs: [
+      { id: 'orbit', label: 'উপগ্রহ ও মুক্তিবেগ' },
+      { id: 'depth', label: 'ভেতরে ও উচ্চতায় g' },
+    ],
   },
   {
     number: 7,
     code: '০৭',
     shortLabel: 'গাঠনিক ধর্ম',
-    title: 'ইয়ং গুণাঙ্ক ও কৈশিক নল উত্থান ল্যাব',
-    subtitle: 'তারের প্রসারণ, পীড়ন-বিকৃতি এবং তরলে কৈশিক নল দিয়ে পানির উপরে ওঠার উচ্চতা পরিমাপ।',
+    title: 'ইয়ং গুণাঙ্ক, কৈশিক নল ও সান্দ্রতা ল্যাব',
+    subtitle: 'তারের প্রসারণ, কৈশিক উত্থান এবং স্টোকসের সূত্র ও প্রান্তিক বেগ নির্ণয়।',
     subLabs: [
-      { id: 'young', label: 'তারের প্রসারণ ও ইয়ং গুণাঙ্ক' },
-      { id: 'capillary', label: 'কৈশিক নল উত্থান (পৃষ্ঠটান)' },
+      { id: 'young', label: 'ইয়ং গুণাঙ্ক' },
+      { id: 'capillary', label: 'কৈশিক নল (পৃষ্ঠটান)' },
+      { id: 'viscosity', label: 'সান্দ্রতা ও প্রান্তিক বেগ' },
     ],
   },
   {
     number: 8,
     code: '০৮',
     shortLabel: 'পর্যায়বৃত্ত গতি',
-    title: 'সরল দোলক ও শক্তি রূপান্তর ল্যাব',
-    subtitle: 'কার্যকর দৈর্ঘ্য ও বিস্তার পরিবর্তন করে সরল দোলকের দোলনকাল এবং শক্তি সংরক্ষণশীলতা যাচাই।',
+    title: 'সরল দোলক ও SHM ফেজর ল্যাব',
+    subtitle: 'সরল দোলকের শক্তি রূপান্তর এবং বৃত্তাকার ফেজর থেকে সাইন তরঙ্গের সম্পর্ক।',
+    subLabs: [
+      { id: 'pendulum', label: 'সরল দোলক' },
+      { id: 'phasor', label: 'SHM ফেজর ও তরঙ্গ' },
+    ],
   },
   {
     number: 9,
     code: '০৯',
     shortLabel: 'তরঙ্গ',
-    title: 'শব্দের বিট ও ডপলার ক্রিয়া ল্যাব',
-    subtitle: 'দুটি শব্দের কম্পাঙ্কের পার্থক্য থেকে বিট সৃষ্টি এবং চলমান উৎসের ক্ষেত্রে ডপলার কম্পাঙ্কের পরিবর্তন।',
+    title: 'বিট, ডপলার ক্রিয়া ও অর্গান পাইপ ল্যাব',
+    subtitle: 'শব্দের বিট, ডপলার কম্পাঙ্ক পরিবর্তন এবং স্থির তরঙ্গ ও অর্গান পাইপ হারমোনিক।',
     subLabs: [
       { id: 'beats', label: 'শব্দের বিট (Beats)' },
       { id: 'doppler', label: 'ডপলার ক্রিয়া (Doppler)' },
+      { id: 'standing', label: 'স্থির তরঙ্গ ও অর্গান পাইপ' },
     ],
   },
   {
     number: 10,
     code: '১০',
     shortLabel: 'আদর্শ গ্যাস',
-    title: 'আদর্শ গ্যাস ও অণুর গতিতত্ত্ব ল্যাব',
-    subtitle: 'তাপমাত্রা ও আয়তনের সাথে গ্যাসের চাপ এবং মূল গড় বর্গবেগ (c_rms)-এর সম্পর্ক।',
+    title: 'আদর্শ গ্যাস, শিশিরাঙ্ক ও আর্দ্রতা ল্যাব',
+    subtitle: 'গ্যাসের গতিতত্ত্ব (PV = nRT) এবং শিশিরাঙ্ক ও আপেক্ষিক আর্দ্রতা বিশ্লেষণ।',
+    subLabs: [
+      { id: 'gas', label: 'আদর্শ গ্যাস (PV=nRT)' },
+      { id: 'dew', label: 'শিশিরাঙ্ক ও আর্দ্রতা' },
+    ],
   },
 ];
 
@@ -167,24 +204,26 @@ export function ProjectileLab({ initialTarget, onBackHome }: LabPageProps) {
 
   return (
     <main className="min-h-[calc(100vh-140px)] bg-[#160E14] bg-[radial-gradient(ellipse_75%_40%_at_50%_0%,rgba(251,113,133,0.095),transparent_72%)]">
-      <section id="physics-lab" className="py-10 sm:py-16">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7 sm:mb-8">
+      <section id="physics-lab" className="py-8 sm:py-12">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-7">
             <div>
-              <p className="text-xs font-medium text-rose-300 tracking-wide mb-2">
-                ওয়াসিম স্যার ফিজিক্স অবজারভেটরি ল্যাব · ১০ অধ্যায়ের সিমুলেশন
+              <p className="text-xs font-medium text-amber-300 tracking-wide mb-1.5">
+                ওয়াসিম স্যার ইন্টারঅ্যাক্টিভ ফিজিক্স ল্যাব · ১০ অধ্যায় · ২৫টি সিমুলেশন
               </p>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-rose-50 text-balance">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-slate-50 text-balance">
                 {current.title}
               </h1>
-              <p className="text-sm text-rose-100/75 max-w-2xl mt-2">{current.subtitle}</p>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mt-1.5">
+                {current.subtitle}
+              </p>
             </div>
 
             {onBackHome && (
               <button
                 type="button"
                 onClick={onBackHome}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-100 bg-[#1F151C] border border-[#3D2535] hover:border-rose-400/70 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-100 bg-[#181E2C] border border-[#2E384E] hover:border-amber-400/70 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>হোমপেজ</span>
@@ -267,23 +306,33 @@ function renderChapterLab(
     case 1:
       return activeSubLab === 'screw' ? <ScrewGaugeLab /> : <VernierCalipersLab />;
     case 2:
-      return activeSubLab === 'rain' ? <VectorRainLab /> : <VectorRiverLab />;
+      if (activeSubLab === 'rain') return <VectorRainLab />;
+      if (activeSubLab === 'product') return <VectorProductLab />;
+      return <VectorRiverLab />;
     case 3:
-      return activeSubLab === 'circular' ? <CircularMotionLab /> : <ProjectileLabCanvas initialPreset={ch3Preset} />;
+      if (activeSubLab === 'circular') return <CircularMotionLab />;
+      if (activeSubLab === 'graphs') return <MotionGraphsLab />;
+      return <ProjectileLabCanvas initialPreset={ch3Preset} />;
     case 4:
+      if (activeSubLab === 'collision') return <CollisionLab />;
+      if (activeSubLab === 'torque') return <TorqueBalanceLab />;
       return <RoadBankingLab />;
     case 5:
-      return <WellPumpLab />;
+      return activeSubLab === 'spring' ? <SpringMassLab /> : <WellPumpLab />;
     case 6:
-      return <GravityOrbitLab />;
+      return activeSubLab === 'depth' ? <GravityDepthLab /> : <GravityOrbitLab />;
     case 7:
-      return activeSubLab === 'capillary' ? <CapillaryRiseLab /> : <YoungModulusLab />;
+      if (activeSubLab === 'capillary') return <CapillaryRiseLab />;
+      if (activeSubLab === 'viscosity') return <ViscosityLab />;
+      return <YoungModulusLab />;
     case 8:
-      return <PendulumShmLab />;
+      return activeSubLab === 'phasor' ? <ShmPhasorLab /> : <PendulumShmLab />;
     case 9:
-      return activeSubLab === 'doppler' ? <DopplerEffectLab /> : <WaveBeatsLab />;
+      if (activeSubLab === 'doppler') return <DopplerEffectLab />;
+      if (activeSubLab === 'standing') return <StandingWaveLab />;
+      return <WaveBeatsLab />;
     case 10:
-      return <IdealGasLab />;
+      return activeSubLab === 'dew' ? <DewPointLab /> : <IdealGasLab />;
     default:
       return <ProjectileLabCanvas initialPreset={ch3Preset} />;
   }
