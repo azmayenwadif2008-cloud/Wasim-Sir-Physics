@@ -1288,23 +1288,22 @@ export function WaveBeatsLab() {
           drawFork(44, 52, f1, '#0284C7');
           drawFork(width - 44, 52, f2, '#E11D48');
 
-          // Combined beat wave with soft oscilloscope glow
-          ctx.save();
-          ctx.shadowColor = '#0284C7';
-          ctx.shadowBlur = isLight ? 4 : 9;
-          ctx.strokeStyle = '#0284C7';
-          ctx.lineWidth = 2.8;
+          // Combined beat wave with fast zero-blur dual-stroke glow
           ctx.beginPath();
-          for (let i = 0; i <= 280; i++) {
-            const u = i / 280;
+          for (let i = 0; i <= 180; i++) {
+            const u = i / 180;
             const x = padX + u * plotW;
             const y = Math.sin(2 * Math.PI * (v1 * u - phase)) + Math.sin(2 * Math.PI * (v2 * u - phase));
             const py = midY - (y / 2) * amp * 1.2;
             if (i === 0) ctx.moveTo(x, py);
             else ctx.lineTo(x, py);
           }
+          ctx.strokeStyle = isLight ? 'rgba(2,132,199,0.22)' : 'rgba(56,189,248,0.28)';
+          ctx.lineWidth = 6.5;
           ctx.stroke();
-          ctx.restore();
+          ctx.strokeStyle = '#0284C7';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
 
           // Dashed beat envelope
           ctx.setLineDash([5, 4]);
@@ -1729,8 +1728,10 @@ export function IdealGasLab() {
           ctx.fillRect(chamberX + chamberW - 5, pistonY - 5, 4, 3);
           drawDragHandle(ctx, chamberX + chamberW / 2, pistonY - 8, '#F59E0B', draggingPiston, 7.5);
 
-          // Animated glowing gas molecules
+          // Animated gas molecules (fast solid fill + specular dot, zero per-particle gradient alloc)
           const speedFactor = (cRms / 480) * 0.9;
+          const molColor = tempK > 420 ? '#E11D48' : tempK < 250 ? '#38BDF8' : '#0284C7';
+          const molHi = tempK > 420 ? '#FECDD3' : '#E0F2FE';
           for (let i = 0; i < visibleCount; i++) {
             const p = particlesRef.current[i];
             if (running) {
@@ -1747,20 +1748,13 @@ export function IdealGasLab() {
             }
             const px = chamberX + 6 + p.x * (chamberW - 12);
             const py = pistonY + 6 + p.y * Math.max(18, chamberH - 12);
-            const mGrad = ctx.createRadialGradient(px - 1.5, py - 1.5, 0.5, px, py, 4.6);
-            if (tempK > 420) {
-              mGrad.addColorStop(0, '#FECDD3');
-              mGrad.addColorStop(1, '#BE123C');
-            } else if (tempK < 250) {
-              mGrad.addColorStop(0, '#E0F2FE');
-              mGrad.addColorStop(1, '#0284C7');
-            } else {
-              mGrad.addColorStop(0, '#BAE6FD');
-              mGrad.addColorStop(1, '#0369A1');
-            }
-            ctx.fillStyle = mGrad;
+            ctx.fillStyle = molColor;
             ctx.beginPath();
-            ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+            ctx.arc(px, py, 4.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = molHi;
+            ctx.beginPath();
+            ctx.arc(px - 1.3, py - 1.3, 1.3, 0, Math.PI * 2);
             ctx.fill();
           }
 

@@ -132,14 +132,18 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
     camera.position.set(0, 2.1, 12.8);
     camera.lookAt(0, 2.2, -1);
 
+    const isCompact = width < 900 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
+      antialias: !isSoftwareGl && !isCompact,
       powerPreference: 'high-performance',
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.toneMappingExposure = 1.15;
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : isCompact ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
+    );
     renderer.setSize(width, height);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -604,16 +608,16 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
     centerLaser.position.set(0, 2.4, -120);
     scene.add(centerLaser);
 
-    // Post-Processing Bloom on GPU for fiery golden-crimson aura
+    // Post-Processing Bloom on desktop GPU only (half-res for high FPS); mobile uses crisp native render
     let composer: EffectComposer | null = null;
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && !isCompact) {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
       const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(width, height),
-        0.68,
-        0.48,
-        0.6,
+        new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
+        0.58,
+        0.42,
+        0.62,
       );
       composer.addPass(bloomPass);
     }
@@ -712,10 +716,12 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
       nexusRingB.rotation.y = -elapsed * 0.42;
       nexusRingC.rotation.x = elapsed * 0.3;
 
-      if (composer) {
-        composer.render();
-      } else {
-        renderer.render(scene, camera);
+      if (!document.hidden) {
+        if (composer) {
+          composer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
       }
 
       if (isSoftwareGl) {

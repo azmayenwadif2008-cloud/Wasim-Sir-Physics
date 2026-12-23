@@ -61,11 +61,12 @@ export function VernierCalipersLab() {
     const beamY = height * 0.4;
     geomRef.current = { originX, pxPerCm };
 
-    // Ambient shadow below caliper beam
+    // Ambient shadow below caliper beam (lightweight offset fill, no expensive blur filter)
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(originX - 24, beamY - 35, width - originX + 10, 40, 4);
+    ctx.fill();
 
     // Brushed steel beam
     const steelGrad = ctx.createLinearGradient(0, beamY - 40, 0, beamY);
@@ -189,9 +190,6 @@ export function VernierCalipersLab() {
     const vernierSpan = (calc.maxDivs === 10 ? 0.9 : 1.9) * pxPerCm;
 
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.26)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 4;
     const carGrad = ctx.createLinearGradient(0, beamY + 1, 0, beamY + 37);
     carGrad.addColorStop(0, isLight ? '#F8FAFC' : '#334155');
     carGrad.addColorStop(0.55, isLight ? '#E2E8F0' : '#1E293B');
@@ -517,9 +515,6 @@ export function ScrewGaugeLab() {
     // Metallic enameled U-Frame with cast shadow
     const uRadius = Math.min(88, height * 0.28);
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 6;
     const uGrad = ctx.createLinearGradient(cx - 140, cy - uRadius, cx - 140, cy + uRadius);
     uGrad.addColorStop(0, '#475569');
     uGrad.addColorStop(0.42, '#1E3A5F');

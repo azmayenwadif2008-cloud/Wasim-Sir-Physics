@@ -15,7 +15,9 @@ export function clamp(val: number, min: number, max: number): number {
 export function prepareCanvas(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rawDpr = window.devicePixelRatio || 1;
+  const maxDpr = window.innerWidth < 768 ? 1.25 : 1.5;
+  const dpr = Math.min(rawDpr, maxDpr);
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width === 0 || height === 0) return null;
