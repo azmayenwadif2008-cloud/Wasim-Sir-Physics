@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingShowcase, type ShowcasePageId } from './components/LandingShowcase';
 import { Navbar, type AppPageId } from './components/Navbar';
+import { OfflineIndicator } from './components/PWAControls';
 import { PortalProvider } from './context/PortalContext';
 import { backgroundTune } from './lib/backgroundTune';
 
@@ -380,6 +381,7 @@ function PortalShell() {
           </div>
         </div>
       </footer>
+      <OfflineIndicator />
     </div>
   );
 }

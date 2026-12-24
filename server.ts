@@ -22,6 +22,11 @@ if (fs.existsSync(distDir)) {
     express.static(distDir, {
       index: false,
       maxAge: '1h',
+      setHeaders: (res, filePath) => {
+        if (/(?:sw\.js|registerSW\.js|site\.webmanifest)$/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+        }
+      },
     }),
   );
 }

@@ -660,32 +660,18 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
       renderer.compile(scene, camera);
     }
 
-    const clock = new THREE.Clock();
+    const startTime = performance.now();
+    let lastTime = startTime;
     let dampedProgress = scrollProgressRef.current;
     let frameId = 0;
     let disposed = false;
 
-    const afterDraw = (cb: () => void) => {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      const poll = () => {
-        if (disposed) return;
-        const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (status === gl.UNSIGNALED) {
-          frameId = window.setTimeout(poll, 5);
-        } else {
-          if (sync) gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
-        }
-      };
-      frameId = window.setTimeout(poll, 5);
-    };
-
     const tick = () => {
       if (disposed) return;
-      const delta = Math.min(clock.getDelta(), 0.08);
-      const elapsed = clock.getElapsedTime();
+      const now = performance.now();
+      const delta = Math.min(Math.max(0.001, (now - lastTime) / 1000), 0.08);
+      lastTime = now;
+      const elapsed = (now - startTime) / 1000;
 
       dampedProgress = THREE.MathUtils.damp(
         dampedProgress,
@@ -741,7 +727,7 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
       }
 
       if (isSoftwareGl) {
-        afterDraw(tick);
+        frameId = window.setTimeout(tick, 120);
       } else {
         frameId = requestAnimationFrame(tick);
       }

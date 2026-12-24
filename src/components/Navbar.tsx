@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { backgroundTune } from '../lib/backgroundTune';
 import type { ShowcasePageId } from './LandingShowcase';
+import { PWAInstallButton } from './PWAControls';
 
 export type AppPageId = ShowcasePageId | 'portal';
 
@@ -118,8 +119,9 @@ export function Navbar({
           ওয়াসিম স্যার ফিজিক্স
         </button>
 
-        {/* Zone 3: Sound toggle + Homepage & Separate Student Panel / Admin Panel corner buttons */}
+        {/* Zone 3: Install App + Sound toggle + Separate Student Panel / Admin Panel corner buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <PWAInstallButton />
           {activePage !== 'portal' && (
             <button
               type="button"
