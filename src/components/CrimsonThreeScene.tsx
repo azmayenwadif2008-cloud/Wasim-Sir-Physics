@@ -111,14 +111,19 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
     const mount = containerRef.current;
     if (!mount) return;
 
+    let renderer: THREE.WebGLRenderer;
     const isSoftwareGl = (() => {
-      const probe = document.createElement('canvas').getContext('webgl2');
-      if (!probe) return true;
-      const ext = probe.getExtension('WEBGL_debug_renderer_info');
-      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
-      const gpu = String(probe.getParameter(param));
-      probe.getExtension('WEBGL_lose_context')?.loseContext();
-      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      try {
+        const probe = document.createElement('canvas').getContext('webgl2');
+        if (!probe) return true;
+        const ext = probe.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
+        const gpu = String(probe.getParameter(param));
+        probe.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return true;
+      }
     })();
 
     const width = mount.clientWidth || window.innerWidth;
@@ -134,10 +139,16 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
 
     const isCompact = width < 900 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl && !isCompact,
-      powerPreference: 'high-performance',
-    });
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl && !isCompact,
+        powerPreference: 'high-performance',
+        alpha: true,
+      });
+    } catch {
+      // Graceful fallback: CSS crimson energy core backdrop remains visible without WebGL
+      return;
+    }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -151,28 +162,33 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
     mount.appendChild(renderer.domElement);
 
     // Custom dark-crimson PMREM environment (keeps obsidian surfaces rich red-black, zero white floor wash)
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const crimsonEnvScene = new THREE.Scene();
-    crimsonEnvScene.background = new THREE.Color(0x060102);
-    const envPanelGeo = new THREE.PlaneGeometry(18, 18);
-    const envCrimsonMat = new THREE.MeshBasicMaterial({ color: 0x7f1116, side: THREE.DoubleSide });
-    const envEmberMat = new THREE.MeshBasicMaterial({ color: 0xd92616, side: THREE.DoubleSide });
-    const envTop = new THREE.Mesh(envPanelGeo, envCrimsonMat);
-    envTop.position.set(0, 12, 0);
-    envTop.rotation.x = Math.PI / 2;
-    const envLeft = new THREE.Mesh(envPanelGeo, envEmberMat);
-    envLeft.position.set(-14, 4, 0);
-    envLeft.rotation.y = Math.PI / 2;
-    const envRight = new THREE.Mesh(envPanelGeo, envEmberMat);
-    envRight.position.set(14, 4, 0);
-    envRight.rotation.y = -Math.PI / 2;
-    crimsonEnvScene.add(envTop, envLeft, envRight);
-    const envTarget = pmremGenerator.fromScene(crimsonEnvScene, 0.06);
-    scene.environment = envTarget.texture;
-    envPanelGeo.dispose();
-    envCrimsonMat.dispose();
-    envEmberMat.dispose();
-    pmremGenerator.dispose();
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    try {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const crimsonEnvScene = new THREE.Scene();
+      crimsonEnvScene.background = new THREE.Color(0x060102);
+      const envPanelGeo = new THREE.PlaneGeometry(18, 18);
+      const envCrimsonMat = new THREE.MeshBasicMaterial({ color: 0x7f1116, side: THREE.DoubleSide });
+      const envEmberMat = new THREE.MeshBasicMaterial({ color: 0xd92616, side: THREE.DoubleSide });
+      const envTop = new THREE.Mesh(envPanelGeo, envCrimsonMat);
+      envTop.position.set(0, 12, 0);
+      envTop.rotation.x = Math.PI / 2;
+      const envLeft = new THREE.Mesh(envPanelGeo, envEmberMat);
+      envLeft.position.set(-14, 4, 0);
+      envLeft.rotation.y = Math.PI / 2;
+      const envRight = new THREE.Mesh(envPanelGeo, envEmberMat);
+      envRight.position.set(14, 4, 0);
+      envRight.rotation.y = -Math.PI / 2;
+      crimsonEnvScene.add(envTop, envLeft, envRight);
+      envTarget = pmremGenerator.fromScene(crimsonEnvScene, 0.06);
+      scene.environment = envTarget.texture;
+      envPanelGeo.dispose();
+      envCrimsonMat.dispose();
+      envEmberMat.dispose();
+      pmremGenerator.dispose();
+    } catch {
+      envTarget = null;
+    }
 
     // Multi-point studio + corridor crimson lighting rig
     const hemiLight = new THREE.HemisphereLight(0xff4444, 0x100205, 0.85);
@@ -793,7 +809,7 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
       (twinBridge.material as THREE.Material).dispose();
       pulseOrb.geometry.dispose();
       (pulseOrb.material as THREE.Material).dispose();
-      envTarget.dispose();
+      envTarget?.dispose();
       composer?.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
@@ -805,7 +821,7 @@ export function CrimsonThreeScene({ scrollProgressRef }: CrimsonThreeSceneProps)
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-0 pointer-events-none bg-[#050102]"
+      className="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,0.42)_0%,rgba(127,17,22,0.22)_34%,#050102_72%)]"
       aria-hidden="true"
     />
   );

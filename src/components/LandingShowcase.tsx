@@ -282,10 +282,10 @@ export function LandingShowcase({ onOpenPortal, onOpenPage }: LandingShowcasePro
       {/* STAGE 00: HERO — Center Fiery Particle Core Unobstructed + Pure Borderless Typography */}
       <section
         id="stage-core"
-        className="relative z-10 min-h-[calc(100svh-100px)] flex flex-col justify-end pb-14 sm:pb-12 pt-20"
+        className="relative z-10 min-h-[calc(100svh-100px)] flex flex-col justify-start sm:justify-end pb-12 pt-10 sm:pt-20"
       >
         <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-8 [text-shadow:0_2px_4px_rgba(0,0,0,1),0_0_14px_rgba(0,0,0,0.95),0_0_28px_rgba(0,0,0,0.9)]">
-          <div className="mt-52 sm:mt-60 text-center">
+          <div className="mt-12 sm:mt-56 md:mt-60 text-center">
             <p className="text-[11px] sm:text-xs font-mono font-bold tracking-[0.22em] text-cyan-200 mb-2">
               WASIM SIR PHYSICS · CHATTOGRAM
             </p>
